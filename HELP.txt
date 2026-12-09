@@ -359,6 +359,26 @@ EXPORT & IMPORT
       narrative thread as a readable .txt file. Not importable — this is for
       reading, not sharing.
 
+  Export chapter
+      Starts at the current node and puts a bar above the controls. Walk,
+      jump, or tap through the tree to where the chapter ends and the bar
+      keeps count. Export from the bar as a reading copy or a revision
+      sheet. The X (or Back) returns you to where you started. Forced
+      shift, the memory tracker and resume all pause while the bar is up.
+
+  Revision sheet
+      The chapter as plain text with all markup kept, one <<< marker >>>
+      line per node. Edit it in any app you like. Leave the marker lines
+      alone.
+
+  Return a revision
+      Menu → Return a revision. Pick or paste a sheet. It only replaces
+      node text, and only on the sheet's own range: nothing is created,
+      moved, emptied or rewired. The review shows every change as a diff
+      before anything is written. Nodes edited in the Den since the
+      export, broken markup and unknown images come in unticked. Undo is
+      offered right after, and again from the same menu row.
+
   Import
       Tap Import in the story picker or Menu → Import. Pick a .cyoa file. The
       imported tree is grafted as a new branch at your current node. Addresses

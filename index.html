@@ -1480,6 +1480,225 @@ nav.nav {
 @keyframes chapterIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 .chapter-export .btn.primary:disabled { opacity: 0.35; pointer-events: none; }
 
+/* Pick mode bar (chapter export / revision). Sits between the reader and the
+   nav. The top edge breathes; its phase is carried across re-renders. */
+.pick-bar {
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(6px * var(--ui-scale)) calc(6px * var(--ui-scale)) calc(6px * var(--ui-scale)) 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg-card);
+  font-family: var(--sans);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pick-bar::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: -1px;
+  height: 1px;
+  background: var(--fox);
+  opacity: 0.2;
+  animation: pickBreath 3.6s ease-in-out infinite;
+  animation-delay: var(--pick-phase, 0s);
+}
+.pick-bar::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: var(--fox);
+  opacity: 0.55;
+}
+.pick-bar.bad::after { background: var(--ink-dim); }
+.pick-bar.enter { animation: pickIn 260ms var(--ease); }
+@keyframes pickBreath { 0%, 100% { opacity: 0.14; } 50% { opacity: 0.6; } }
+@keyframes pickIn { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.pick-info {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 4px 6px 4px calc(var(--pad) - 2px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pick-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.pick-tag {
+  flex-shrink: 0;
+  font-size: calc(10px * var(--ui-scale));
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--fox);
+}
+.pick-bar.bad .pick-tag { color: var(--ink-dim); }
+.pick-chain {
+  font-family: var(--mono);
+  font-size: calc(13px * var(--ui-scale));
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pick-sub {
+  font-size: calc(10px * var(--ui-scale));
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pick-bar.bad .pick-sub { color: var(--rate-h); opacity: 0.85; }
+.pick-sub.tick { animation: pickTick 420ms var(--ease); }
+@keyframes pickTick { from { color: var(--fox); } to { color: var(--ink-dim); } }
+.pick-go { padding: 9px 12px; }
+.pick-go:disabled { opacity: 0.3; pointer-events: none; }
+.pick-x {
+  flex-shrink: 0;
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  color: var(--ink-soft);
+  transition: color 120ms var(--ease), transform 80ms var(--ease);
+}
+.pick-x:active { color: var(--fox); transform: scale(0.9); }
+.pick-x svg { width: 20px; height: 20px; }
+
+/* Export choice popup */
+.pick-choose { display: flex; flex-direction: column; gap: 10px; }
+.pick-opt {
+  border: 1px solid var(--line);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pick-opt-title { font-family: var(--sans); font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink); }
+.pick-opt-sub { font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
+.pick-opt-actions { display: flex; gap: 8px; margin-top: 6px; }
+.pick-opt-actions .btn { flex: 1; }
+
+/* Return a revision */
+.rev-paste {
+  min-height: 34vh;
+  max-height: 46vh;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.45;
+  resize: none;
+}
+.rev-hint { font-size: 14px; color: var(--ink-soft); line-height: 1.5; }
+.rev-undo { font-family: var(--sans); font-size: 11px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--ink-dim); text-align: left; padding: 4px 0; }
+.rev-undo:active { color: var(--fox); }
+
+.rev-wrap { display: flex; flex-direction: column; height: 100%; }
+.rev-summary {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 10px var(--pad);
+  border-bottom: 1px solid var(--line-soft);
+  font-family: var(--sans);
+  font-size: calc(10px * var(--ui-scale));
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+.rev-summary b { color: var(--ink); font-weight: normal; font-family: var(--mono); }
+.rev-summary .warn b { color: var(--rate-m, #d4a030); }
+.rev-summary .bad b { color: var(--rate-h); }
+.rev-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.rev-row { border-bottom: 1px solid var(--line-soft); }
+.rev-row-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px var(--pad) 12px 6px;
+  text-align: left;
+}
+.rev-check {
+  flex-shrink: 0;
+  width: 44px; height: 36px;
+  display: grid; place-items: center;
+}
+.rev-check i {
+  width: 18px; height: 18px;
+  border: 1px solid var(--ink-dim);
+  display: grid; place-items: center;
+  transition: background 120ms var(--ease), border-color 120ms var(--ease);
+}
+.rev-check i svg { width: 14px; height: 14px; stroke: var(--bg); stroke-width: 3; opacity: 0; transform: scale(0.6); transition: opacity 120ms, transform 160ms var(--ease); }
+.rev-row.on .rev-check i { background: var(--fox); border-color: var(--fox); }
+.rev-row.on .rev-check i svg { opacity: 1; transform: none; }
+.rev-check.none { visibility: hidden; }
+.rev-addr { font-family: var(--mono); font-size: calc(14px * var(--ui-scale)); color: var(--ink); min-width: 3.5em; }
+.rev-status {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sans);
+  font-size: calc(10px * var(--ui-scale));
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.rev-row.ready .rev-status { color: var(--fox); }
+.rev-row.conflict .rev-status, .rev-row.hard .rev-status { color: var(--rate-m, #d4a030); }
+.rev-row.refused .rev-status { color: var(--rate-h); }
+.rev-row.same .rev-addr, .rev-row.stale .rev-addr, .rev-row.blank .rev-addr, .rev-row.refused .rev-addr { color: var(--ink-dim); }
+.rev-delta { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); white-space: nowrap; }
+.rev-delta .add { color: var(--fox); }
+.rev-chev { width: 16px; height: 16px; color: var(--ink-dim); transition: transform 180ms var(--ease); flex-shrink: 0; }
+.rev-chev svg { width: 16px; height: 16px; }
+.rev-row.open .rev-chev { transform: rotate(180deg); }
+.rev-notes { padding: 0 var(--pad) 10px 60px; display: flex; flex-direction: column; gap: 3px; }
+.rev-note { font-family: var(--sans); font-size: 11px; letter-spacing: 0.3px; color: var(--ink-dim); line-height: 1.4; }
+.rev-note.warn { color: var(--rate-m, #d4a030); }
+.rev-note.hard { color: var(--rate-h); }
+.rev-diff {
+  margin: 0 var(--pad) 14px 60px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line-soft);
+  font-family: var(--serif);
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.6;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+  animation: chapterIn 180ms var(--ease);
+}
+.rev-diff ins { text-decoration: none; color: var(--ink); background: color-mix(in srgb, var(--fox) 22%, transparent); }
+.rev-diff del { color: var(--ink-dim); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--rate-h) 70%, transparent); }
+.rev-diff .gap { display: block; text-align: center; color: var(--ink-dim); font-family: var(--mono); font-size: 11px; letter-spacing: 2px; margin: 4px 0; }
+.rev-diff-foot { display: flex; justify-content: flex-end; margin: -6px var(--pad) 12px 60px; }
+.rev-foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.rev-foot-note { flex: 1; min-width: 0; font-family: var(--sans); font-size: 10px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--ink-dim); line-height: 1.5; }
+.writer-actions .btn.primary:disabled { opacity: 0.3; pointer-events: none; }
+
+/* Tree marks while a pick mode is active (render only, layout untouched) */
+.tree-node rect.pick-mark { fill: var(--fox); stroke: none; }
+.tree-node rect.pick-mark.soft { fill: var(--fox-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pick-bar::before, .pick-bar.enter, .pick-sub.tick, .rev-diff { animation: none; }
+}
+
 /* Toast */
 .toast {
   position: fixed;
@@ -2686,7 +2905,8 @@ const state = {
                       // already on it (see trailRecord). Persisted per-story in
                       // meta under 'trail' — written in navigateTo, restored in
                       // setStory. Not yet consulted by glossaryResolve.
-  db: null            // Dexie handle for current story
+  db: null,           // Dexie handle for current story
+  pick: null          // active chapter-pick / revision mode, see pickEnter
 };
 
 /* ----- Storage layer (Dexie) -----
@@ -2846,6 +3066,7 @@ async function deleteStory(slug) {
 }
 
 async function setStory(slug) {
+  state.pick = null;
   if (state.db) state.db.close();
   state.db = openStoryDB(slug);
 
@@ -4766,6 +4987,7 @@ function shuffledPick(items, n) {
 
 async function shiftTick() {
   if (!state.settings.shiftOn) return;
+  if (pickActive()) return;
   state.story.shiftN1 += 1;
   // Shift fires when the counter REACHES the interval (N/N), not one step past
   // it. >= not >. Sequence for shiftN2=1: 0/1 → 1/1 (shift). For shiftN2=2:
@@ -4948,6 +5170,9 @@ const ICON = {
   user:    '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   book:    '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
   check:   '<polyline points="20 6 9 17 4 12"/>',
+  close:   '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  chev:    '<polyline points="6 9 12 15 18 9"/>',
+  revise:  '<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
   palette: '<circle cx="13.5" cy="6.5" r="0.5" fill="currentColor"/><circle cx="17.5" cy="10.5" r="0.5" fill="currentColor"/><circle cx="8.5" cy="7.5" r="0.5" fill="currentColor"/><circle cx="6.5" cy="12.5" r="0.5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
   jump:    '<path d="M9 11l3-3 3 3"/><path d="M12 8v8"/><circle cx="12" cy="12" r="10"/>',
   discord: '<path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419-.0190 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9554 2.4189-2.1568 2.4189Z" fill="currentColor" stroke="none"/>'
@@ -5303,6 +5528,7 @@ async function showOnboarding() {
 /* ----- Story picker ----- */
 
 async function showStoryPicker() {
+  state.pick = null;
   const stories = await listStories();
 
   // Each render of this screen gets its own run id, so any word count loop
@@ -5515,6 +5741,8 @@ async function pickStartTimeline() {
 // back must NOT trigger.
 function recordPosition(addr) {
   state.currentAddr = addr;
+  // Pick mode moves a pointer, not the reader: trail and resume stay frozen.
+  if (pickActive()) return;
   trailRecord(addr);
   if (state.db) {
     state.db.meta.put({ key: 'lastAddr', value: addr }).catch(() => {});
@@ -5536,7 +5764,8 @@ async function navigateTo(addr, forwardDir = true, { fromStack = false, noShift 
   state.shuffleSeed++;
   // URL hash for shareable links and browser back
   if (location.hash !== '#' + addr) {
-    history.pushState({ addr }, '', '#' + addr);
+    if (pickActive()) history.replaceState({ addr }, '', '#' + addr);
+    else history.pushState({ addr }, '', '#' + addr);
   }
   await renderMain();
   // A story-open navigation (resume / pick start) is NOT a story step — it
@@ -5862,6 +6091,7 @@ async function renderMain() {
   $app.appendChild(header);
   const main = el('main', { class: 'body' }, stage);
   $app.appendChild(main);
+  if (pickActive()) $app.appendChild(buildPickBar());
   $app.appendChild(nav);
 }
 
@@ -7539,6 +7769,8 @@ window.addEventListener('popstate', (e) => {
       return;
     }
 
+    if (pickActive()) { pickExit(); haptic(8); return; }
+
     AppPlugin.minimizeApp();
   });
 })();
@@ -7730,6 +7962,7 @@ function openMenu() {
   }));
   body.appendChild(row('upload', 'Export', 'This branch / all / path', () => openExportSheet()));
   body.appendChild(row('download', 'Import', '.cyoa file', () => $fileInput.click()));
+  body.appendChild(row('revise', 'Return a revision', 'Bring a revised chapter back', () => openReturnRevision()));
   body.appendChild(row('user', 'Author', state.story.authorName, () => openAuthorSheet()));
   body.appendChild(row('settings', 'Settings', null, () => openSettingsSheet()));
   body.appendChild(row('help', 'Help / Controls', null, () => openHelpSheet()));
@@ -8768,6 +9001,9 @@ function openHelpSheet() {
   row('Export this branch', 'Saves the current node and all its descendants as a .cyoa file. Includes glossary entries stamped within the subtree. This is the main way to share a part of a story.');
   row('Export entire story', 'Saves every node, option, glossary entry, and custom font in the story.');
   row('Export path', 'Walks backward from the current node to the root and exports the linear narrative thread as a readable .txt file. Not importable — this is for reading, not sharing.');
+  row('Export chapter', 'Starts at the current node and puts a bar above the controls. Walk, jump, or tap through the tree to where the chapter ends and the bar keeps count. Export from the bar as a reading copy or a revision sheet. The X (or Back) returns you to where you started. Forced shift, the memory tracker and resume all pause while the bar is up.');
+  row('Revision sheet', 'The chapter as plain text with all markup kept, one <<< marker >>> line per node. Edit it in any app you like. Leave the marker lines alone.');
+  row('Return a revision', 'Menu → Return a revision. Pick or paste a sheet. It only replaces node text, and only on the sheet\u2019s own range: nothing is created, moved, emptied or rewired. The review shows every change as a diff before anything is written. Nodes edited in the Den since the export, broken markup and unknown images come in unticked. Undo is offered right after, and again from the same menu row.');
   row('Import', 'Tap Import in the story picker or Menu → Import. Pick a .cyoa file. The imported tree is grafted as a new branch at your current node. Addresses get rewritten automatically so they do not collide with existing content.');
   row('Compatibility', '.cyoa files are interchangeable with the bash terminal version of this engine. Same format, same address system.');
 
@@ -10422,11 +10658,11 @@ function openExportSheet() {
 
   body.appendChild(el('button', {
     class: 'list-row',
-    onclick: () => openChapterExport()
+    onclick: () => { closeSheet(); startChapterPick(); }
   },
     el('div', { class: 'row-main' },
       el('div', { class: 'row-title' }, 'Export chapter'),
-      el('div', { class: 'row-sub' }, 'from ' + state.currentAddr + ' forward to a node you pick, as .txt')
+      el('div', { class: 'row-sub' }, 'from ' + state.currentAddr + ', walk to where it ends')
     ),
     el('div', { class: 'row-action' }, svg(ICON.download))
   ));
@@ -10850,6 +11086,826 @@ async function doExport(mode, opts = {}) {
   closeSheet();
   toast('Exported ' + filename);
   haptic(15);
+}
+
+/* ----- Pick mode: chapter export and revision return -----
+   One mode, two directions. Export walks the story to choose where a chapter
+   ends. Revise holds a returned sheet's range as a fence. While active,
+   navigation is a pointer: no forced shift, no trail, no lastAddr. */
+
+function pickActive() {
+  return !!(state.pick && state.story && state.pick.slug === state.story.slug);
+}
+
+function pickEnter(kind, extra) {
+  const prev = state.pick;
+  state.pick = Object.assign({
+    kind,
+    slug: state.story.slug,
+    home: prev && prev.slug === state.story.slug ? prev.home : state.currentAddr,
+    stack: prev && prev.slug === state.story.slug ? prev.stack : state.navForwardStack.slice(),
+    entered: false,
+    seq: 0
+  }, extra);
+}
+
+async function pickExit({ go = true } = {}) {
+  const p = state.pick;
+  if (!p) return;
+  state.pick = null;
+  if (!state.story || p.slug !== state.story.slug) return;
+  if (go && p.home) {
+    state.navForwardStack = p.stack || [];
+    await navigateTo(p.home, false, { fromStack: true, noShift: true });
+  } else {
+    await renderMain();
+  }
+}
+
+async function startChapterPick() {
+  if (!state.story || !state.currentAddr) return;
+  const n = await getNode(state.currentAddr);
+  if (isNodeEmpty(n)) { toast('Write this node first'); return; }
+  pickEnter('export', { start: state.currentAddr, ready: null, lastCount: null });
+  haptic(10);
+  await renderMain();
+}
+
+function pickTreeMark(addr) {
+  const p = pickActive() ? state.pick : null;
+  if (!p) return null;
+  if (p.kind === 'export') {
+    if (addr === p.start) return 'full';
+    return p.ready && p.ready.set.has(addr) ? 'full' : null;
+  }
+  const r = p.review;
+  if (!r.chainSet.has(addr)) return null;
+  const row = r.rowByAddr.get(addr);
+  return row && row.tick ? 'full' : 'soft';
+}
+
+function pickTreeTitle() {
+  if (!pickActive()) return '';
+  const p = state.pick;
+  return p.kind === 'export' ? ' · chapter from ' + p.start : ' · revision ' + p.review.from + ' → ' + p.review.to;
+}
+
+function buildPickBar() {
+  const p = state.pick;
+  const bar = el('div', { class: 'pick-bar ' + p.kind + (p.entered ? '' : ' enter') });
+  p.entered = true;
+  bar.style.setProperty('--pick-phase', '-' + ((performance.now() % 3600) / 1000).toFixed(2) + 's');
+
+  const chain = el('span', { class: 'pick-chain' }, '\u00a0');
+  const sub = el('div', { class: 'pick-sub' }, '\u00a0');
+  const info = el('button', {
+    class: 'pick-info',
+    onclick: () => { haptic(6); p.kind === 'export' ? pickTypeAddress() : openRevisionReview(state.currentAddr); }
+  },
+    el('div', { class: 'pick-line' },
+      el('span', { class: 'pick-tag' }, p.kind === 'export' ? 'Chapter' : 'Revision'),
+      chain),
+    sub
+  );
+  const go = el('button', { class: 'btn primary pick-go' }, p.kind === 'export' ? 'Export' : 'Review');
+  const x = el('button', {
+    class: 'pick-x',
+    'aria-label': p.kind === 'export' ? 'Cancel chapter export' : 'Discard revision',
+    onclick: () => { haptic(8); pickExit(); }
+  }, svg(ICON.close));
+  bar.append(info, go, x);
+
+  const setSub = (text) => {
+    if (sub.textContent === text) return;
+    sub.textContent = text;
+    sub.classList.remove('tick');
+    void sub.offsetWidth;
+    sub.classList.add('tick');
+  };
+
+  if (p.kind === 'export') {
+    go.disabled = true;
+    go.addEventListener('click', () => pickExportChoose());
+    const here = state.currentAddr;
+    chain.textContent = p.start + ' → ' + here;
+    const my = ++p.seq;
+    (async () => {
+      const res = await chapterPath(p.start, here);
+      if (my !== p.seq || state.pick !== p) return;
+      if (!res.ok) {
+        p.ready = null;
+        bar.classList.add('bad');
+        sub.textContent = here === p.start ? 'nothing written here' : res.reason;
+        return;
+      }
+      let words = 0;
+      for (const a of res.path) {
+        const n = await getNode(a);
+        if (n && !n.emptied) words += countWords(n.text);
+      }
+      if (my !== p.seq || state.pick !== p) return;
+      p.ready = { to: here, path: res.path, set: new Set(res.path), words };
+      go.disabled = false;
+      const count = res.path.length;
+      const stats = count + (count === 1 ? ' node' : ' nodes') + ' · ' + formatWordCount(words);
+      if (count === 1) chain.textContent = p.start;
+      if (p.lastCount === null) sub.textContent = stats + (count === 1 ? ' · walk to the last node, or tap to type' : '');
+      else setSub(stats);
+      p.lastCount = count;
+    })();
+  } else {
+    const r = p.review;
+    go.addEventListener('click', () => openRevisionReview());
+    chain.textContent = r.from + ' → ' + r.to;
+    const here = state.currentAddr;
+    const row = r.rowByAddr.get(here);
+    const ticked = r.rows.filter(x => x.tick).length;
+    let where;
+    if (row) where = 'here: ' + revStatusLabel(row) + (row.delta ? ' ' + row.delta.add + ' −' + row.delta.del : '');
+    else if (r.chainSet.has(here)) where = 'here: not in the sheet';
+    else where = 'outside this revision';
+    sub.textContent = ticked + ' ticked · ' + where;
+  }
+  return bar;
+}
+
+function pickTypeAddress() {
+  const p = state.pick;
+  if (!p || p.kind !== 'export') return;
+  const wrap = el('div', { class: 'chapter-export' });
+  wrap.appendChild(el('div', { class: 'chapter-hint' },
+    'Jump straight to where the chapter ends. It has to be ahead of ' + p.start + '.'));
+  const input = el('input', {
+    class: 'popup-input chapter-input',
+    type: 'text',
+    placeholder: 'Address, e.g. ' + (nextStepAddr(p.start) || '1B'),
+    autocapitalize: 'characters',
+    autocomplete: 'off',
+    autocorrect: 'off',
+    spellcheck: 'false',
+    enterkeyhint: 'go'
+  });
+  const route = el('div', { class: 'chapter-route' }, '\u00a0');
+  const goBtn = el('button', { class: 'btn primary' }, 'Go');
+  goBtn.disabled = true;
+  let seq = 0, timer = null, ready = null;
+  const evaluate = async () => {
+    const my = ++seq;
+    const to = input.value.toUpperCase().replace(/\s+/g, '');
+    ready = null;
+    goBtn.disabled = true;
+    if (!to) { route.className = 'chapter-route'; route.textContent = '\u00a0'; return; }
+    const res = await chapterPath(p.start, to);
+    if (my !== seq) return;
+    if (!res.ok) { route.className = 'chapter-route bad'; route.textContent = res.reason; return; }
+    route.className = 'chapter-route';
+    void route.offsetWidth;
+    route.className = 'chapter-route ok';
+    route.replaceChildren(
+      el('div', { class: 'chapter-chain' }, chapterChainText(res.path)),
+      el('div', { class: 'chapter-stats' }, res.path.length + (res.path.length === 1 ? ' node' : ' nodes')));
+    ready = to;
+    goBtn.disabled = false;
+  };
+  const go = async () => {
+    if (!ready) return;
+    const to = ready;
+    resolvePopup(null);
+    if (state.pick === p) await navigateTo(to, true);
+  };
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(evaluate, 120); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  goBtn.addEventListener('click', go);
+  wrap.append(input, route, el('div', { class: 'popup-actions' },
+    el('button', { class: 'btn ghost', onclick: () => resolvePopup(null) }, 'Cancel'),
+    goBtn));
+  showPopup('Chapter ends at', wrap, { noActions: true });
+  setTimeout(() => input.focus(), 100);
+}
+
+function pickExportChoose() {
+  const p = state.pick;
+  if (!p || p.kind !== 'export' || !p.ready) return;
+  const job = p.ready;
+  const from = p.start;
+
+  const run = async (fn) => {
+    resolvePopup(null);
+    try { await fn(); } catch (e) { toast('Export failed'); return; }
+    await pickExit();
+  };
+
+  const body = el('div', { class: 'pick-choose' },
+    el('div', { class: 'chapter-route ok' },
+      el('div', { class: 'chapter-chain' }, chapterChainText(job.path)),
+      el('div', { class: 'chapter-stats' },
+        job.path.length + (job.path.length === 1 ? ' node' : ' nodes') + ' · ' + formatWordCount(job.words))),
+    el('div', { class: 'pick-opt' },
+      el('div', { class: 'pick-opt-title' }, 'Reading copy'),
+      el('div', { class: 'pick-opt-sub' }, 'Plain .txt with the markup flattened. For reading or sharing.'),
+      el('div', { class: 'pick-opt-actions' },
+        el('button', { class: 'btn', onclick: () => run(() => doExport('chapter', { from, to: job.to, path: job.path })) }, 'Save file'))),
+    el('div', { class: 'pick-opt' },
+      el('div', { class: 'pick-opt-title' }, 'Revision sheet'),
+      el('div', { class: 'pick-opt-sub' }, 'Keeps every bit of markup. Edit it anywhere, then bring it back with Return a revision.'),
+      el('div', { class: 'pick-opt-actions' },
+        el('button', { class: 'btn', onclick: () => run(async () => {
+          const sheet = await buildRevisionSheet(from, job.to, job.path);
+          if (!sheet) return;
+          await saveTextFile(state.story.slug + '_revision_' + from + '-' + job.to + '_' + fileStamp() + '.txt', sheet);
+        }) }, 'Save file'),
+        el('button', { class: 'btn primary', onclick: () => run(async () => {
+          const sheet = await buildRevisionSheet(from, job.to, job.path);
+          if (!sheet) return;
+          if (await copyText(sheet)) { toast('Revision sheet copied'); haptic(15); }
+          else await showCopyFallback(sheet);
+        }) }, 'Copy'))),
+    el('div', { class: 'popup-actions' },
+      el('button', { class: 'btn ghost', onclick: () => resolvePopup(null) }, 'Back'))
+  );
+  showPopup('Export ' + from + (job.to !== from ? ' → ' + job.to : ''), body, { noActions: true });
+}
+
+function fileStamp() {
+  return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+}
+
+async function saveTextFile(filename, text) {
+  const filesystem = window.Capacitor?.Plugins?.Filesystem;
+  if (window.Capacitor?.isNativePlatform?.() && typeof filesystem?.writeFile === 'function') {
+    await filesystem.writeFile({ path: filename, data: text, directory: 'DOCUMENTS', encoding: 'utf8' });
+  } else {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 100);
+  }
+  toast('Exported ' + filename);
+  haptic(15);
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try {
+    const ta = el('textarea', { style: 'position: fixed; opacity: 0; top: 0; left: 0;' });
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+
+async function showCopyFallback(text) {
+  const ta = el('textarea', { class: 'popup-input rev-paste', readonly: 'readonly' });
+  ta.value = text;
+  setTimeout(() => { ta.focus(); ta.select(); }, 120);
+  await showPopup('Copy it from here', el('div', {},
+    el('div', { class: 'rev-hint', style: 'margin-bottom: 10px;' }, 'The clipboard said no. Select all and copy by hand.'),
+    ta), { okLabel: 'Done' });
+}
+
+/* ----- Revision sheets -----
+   The sheet is the chapter with raw markup, one marker line per node. Each
+   marker carries a fingerprint of the node's text at export, so the return
+   trip can tell a sheet edit from a Den edit made in the meantime. */
+
+const REV_MAGIC = 'THE DEN · REVISION SHEET';
+const REV_MARK_RE = /^[ \t]*(?:<{2,}|\u00ab<*)[ \t]*([0-9]+[A-Za-z]+(?:[0-9]+[A-Za-z]+)*)\b(.*?)(?:>{2,}|>*\u00bb)[ \t]*$/;
+const REV_MARK_LOOSE_RE = /^[ \t]*(?:<{2,}|\u00ab)[ \t]*[0-9]+[A-Za-z]/;
+
+// null: not a marker. { bad: true }: looks like one but is damaged.
+function revReadMarker(line) {
+  const m = line.match(REV_MARK_RE);
+  if (!m) return REV_MARK_LOOSE_RE.test(line) ? { bad: true } : null;
+  const mid = m[2].trim();
+  if (!mid) return { addr: m[1].toUpperCase(), print: null };
+  const h = mid.match(/^[^\w\s]*\s*([0-9a-fA-F]{8})$/);
+  if (!h) return { bad: true };
+  return { addr: m[1].toUpperCase(), print: h[1].toLowerCase() };
+}
+
+function revNorm(s) {
+  return String(s || '').replace(/\r\n?/g, '\n').normalize('NFC').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, '');
+}
+
+function revHash(s) {
+  const t = revNorm(s);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+async function buildRevisionSheet(from, to, path) {
+  const nodes = [];
+  const left = [];
+  let words = 0;
+  for (const a of path) {
+    const n = await getNode(a);
+    if (isNodeEmpty(n)) { left.push(a); continue; }
+    const text = String(n.text).replace(/\r\n?/g, '\n');
+    if (text.split('\n').some(l => revReadMarker(l))) {
+      await showPopup('Can’t make a sheet', a + ' has a line that looks like a sheet marker, so it couldn’t come back safely. Change that line first.', { okLabel: 'OK' });
+      return null;
+    }
+    nodes.push({ address: a, text });
+    words += countWords(n.text);
+  }
+  const lines = [
+    '# ' + REV_MAGIC + ' · v1',
+    '# story: ' + state.story.title,
+    '# story-id: ' + state.story.slug,
+    '# range: ' + from + ' -> ' + to,
+    '# ' + nodes.length + (nodes.length === 1 ? ' node, ' : ' nodes, ') + formatWordCount(words) + ', exported ' + new Date().toLocaleString()
+  ];
+  if (left.length) lines.push('# left out, nothing written: ' + left.join(' '));
+  lines.push(
+    '#',
+    '# Revise the text under each <<< marker >>> line. Leave the marker lines alone.',
+    '# Delete a whole node from the sheet and it is left as it is in the Den.',
+    '# ---',
+    ''
+  );
+  for (const n of nodes) {
+    lines.push('<<< ' + n.address + ' · ' + revHash(n.text) + ' >>>');
+    lines.push(n.text);
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+function parseRevisionSheet(raw) {
+  const lines = String(raw || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+  const head = {};
+  let magic = false;
+  let i = 0;
+  for (; i < lines.length; i++) {
+    const L = lines[i];
+    const mk = revReadMarker(L);
+    if (mk && mk.bad) return { error: 'damaged', line: i + 1 };
+    if (mk) break;
+    if (/REVISION SHEET/i.test(L)) magic = true;
+    let m;
+    if ((m = L.match(/^#\s*story-id:\s*(\S+)\s*$/i))) head.slug = m[1];
+    else if ((m = L.match(/^#\s*story:\s*(.+?)\s*$/i))) head.title = m[1];
+    else if ((m = L.match(/^#\s*range:\s*([0-9A-Za-z]+)\s*(?:->|→|–>|—>|=>)\s*([0-9A-Za-z]+)\s*$/i))) {
+      head.from = m[1].toUpperCase();
+      head.to = m[2].toUpperCase();
+    }
+  }
+  if (!magic) return { error: 'not-sheet' };
+  if (!head.slug && !head.from) return { error: 'not-sheet' };
+  const blocks = [];
+  let cur = null;
+  for (; i < lines.length; i++) {
+    const mk = revReadMarker(lines[i]);
+    if (mk && mk.bad) return { error: 'damaged', line: i + 1 };
+    if (mk) {
+      if (cur) blocks.push(cur);
+      cur = { addr: mk.addr, print: mk.print, lines: [] };
+    } else if (cur) {
+      cur.lines.push(lines[i]);
+    }
+  }
+  if (cur) blocks.push(cur);
+  for (const b of blocks) {
+    const ls = b.lines;
+    while (ls.length && !ls[0].trim()) ls.shift();
+    while (ls.length && !ls[ls.length - 1].trim()) ls.pop();
+    b.text = ls.join('\n');
+    delete b.lines;
+  }
+  return { head, blocks };
+}
+
+function revMarkup(t) {
+  const out = { jumps: [], gloss: [], imgs: [], fonts: [] };
+  let m;
+  const reJ = /\(\(([^|)]+)\|([^)]+)\)\)/g;
+  while ((m = reJ.exec(t))) out.jumps.push(m[2].trim().toUpperCase());
+  const reG = /\[\[([^|\]]+)\|([^\]]+)\]\]/g;
+  while ((m = reG.exec(t))) out.gloss.push(m[2].trim());
+  const reI = /\[IMG:([A-Za-z0-9_]+):[^\]]*\]/g;
+  while ((m = reI.exec(t))) out.imgs.push(m[1]);
+  const reF = /\{\{([^{}:]+):/g;
+  while ((m = reF.exec(t))) out.fonts.push(m[1].trim());
+  const count = (s) => t.split(s).length - 1;
+  out.unbalanced = [['((', '))'], ['[[', ']]'], ['{{', '}}']]
+    .filter(([a, b]) => count(a) !== count(b)).map(([a, b]) => a + ' ' + b);
+  return out;
+}
+
+function revBagDiff(a, b) {
+  const bag = new Map();
+  for (const x of a) bag.set(x, (bag.get(x) || 0) + 1);
+  const added = [];
+  for (const x of b) {
+    const k = bag.get(x) || 0;
+    if (k > 0) bag.set(x, k - 1); else added.push(x);
+  }
+  const removed = [];
+  for (const [x, k] of bag) for (let i = 0; i < k; i++) removed.push(x);
+  return { added, removed };
+}
+
+function revMarkupCheck(oldT, newT, ctx) {
+  const a = revMarkup(oldT), b = revMarkup(newT);
+  const notes = [];
+  let hard = false;
+  const j = revBagDiff(a.jumps, b.jumps);
+  for (const x of j.removed) notes.push({ level: 'warn', text: 'jump to ' + x + ' removed' });
+  for (const x of j.added) notes.push({ level: 'warn', text: 'new jump to ' + x + (ctx.nodeSet.has(x) ? '' : ', nothing written there') });
+  const g = revBagDiff(a.gloss, b.gloss);
+  for (const x of g.removed) notes.push({ level: 'warn', text: 'glossary link "' + x + '" removed' });
+  for (const x of g.added) notes.push({ level: 'warn', text: 'new glossary link "' + x + '"' });
+  const im = revBagDiff(a.imgs, b.imgs);
+  for (const x of im.removed) notes.push({ level: 'warn', text: 'image ' + x + ' removed' });
+  for (const x of im.added) {
+    if (ctx.imageIds.has(x)) notes.push({ level: 'warn', text: 'image ' + x + ' added' });
+    else { notes.push({ level: 'hard', text: 'image ' + x + ' doesn’t exist in this story' }); hard = true; }
+  }
+  for (const x of revBagDiff(a.fonts, b.fonts).added) {
+    if (!ctx.fontNames.has(x)) { notes.push({ level: 'hard', text: 'no font called "' + x + '"' }); hard = true; }
+  }
+  for (const pair of b.unbalanced) {
+    if (!a.unbalanced.includes(pair)) { notes.push({ level: 'hard', text: 'unbalanced ' + pair + ', some markup got broken' }); hard = true; }
+  }
+  return { notes, hard };
+}
+
+function revWordsIn(ops, kind) {
+  let n = 0;
+  for (const [k, t] of ops) if (k === kind) { const m = t.match(/[\p{L}\p{N}][\p{L}\p{N}'\u2019_-]*/gu); if (m) n += m.length; }
+  return n;
+}
+
+/* Word-level diff: trims the shared head and tail, runs LCS on what's left,
+   and falls back to whole lines when the middle is too big for that. */
+function revDiff(a, b) {
+  const tok = (s) => s.match(/\s+|[\p{L}\p{N}][\p{L}\p{N}'\u2019_-]*|[^\s\p{L}\p{N}]/gu) || [];
+  const lcs = (A, B) => {
+    const n = A.length, m = B.length;
+    if (!n || !m) {
+      const out = [];
+      if (n) out.push(['-', A.join('')]);
+      if (m) out.push(['+', B.join('')]);
+      return out;
+    }
+    if (n * m > 4000000) return null;
+    const W = m + 1;
+    const T = (n + 1) * W > 0xffff ? new Uint32Array((n + 1) * W) : new Uint16Array((n + 1) * W);
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = m - 1; j >= 0; j--) {
+        T[i * W + j] = A[i] === B[j] ? T[(i + 1) * W + j + 1] + 1 : Math.max(T[(i + 1) * W + j], T[i * W + j + 1]);
+      }
+    }
+    const out = [];
+    const push = (k, t) => { const last = out[out.length - 1]; if (last && last[0] === k) last[1] += t; else out.push([k, t]); };
+    let i = 0, j = 0;
+    while (i < n && j < m) {
+      if (A[i] === B[j]) { push('=', A[i]); i++; j++; }
+      else if (T[(i + 1) * W + j] >= T[i * W + j + 1]) { push('-', A[i]); i++; }
+      else { push('+', B[j]); j++; }
+    }
+    while (i < n) push('-', A[i++]);
+    while (j < m) push('+', B[j++]);
+    return out;
+  };
+  const run = (A, B) => {
+    let pre = 0;
+    while (pre < A.length && pre < B.length && A[pre] === B[pre]) pre++;
+    let suf = 0;
+    while (suf < A.length - pre && suf < B.length - pre && A[A.length - 1 - suf] === B[B.length - 1 - suf]) suf++;
+    const mid = lcs(A.slice(pre, A.length - suf), B.slice(pre, B.length - suf));
+    if (!mid) return null;
+    const out = [];
+    if (pre) out.push(['=', A.slice(0, pre).join('')]);
+    out.push(...mid);
+    if (suf) out.push(['=', A.slice(A.length - suf).join('')]);
+    return out;
+  };
+  return run(tok(a), tok(b))
+    || run(a.split(/(?<=\n)/), b.split(/(?<=\n)/))
+    || [['-', a], ['+', b]];
+}
+
+function revRenderDiff(ops) {
+  const box = el('div', { class: 'rev-diff' });
+  const CTX = 140;
+  ops.forEach(([k, t], idx) => {
+    if (k === '+') { box.appendChild(el('ins', {}, t)); return; }
+    if (k === '-') { box.appendChild(el('del', {}, t)); return; }
+    const first = idx === 0, last = idx === ops.length - 1;
+    const keepHead = first ? 0 : CTX, keepTail = last ? 0 : CTX;
+    if (t.length <= keepHead + keepTail + 40) { box.appendChild(document.createTextNode(t)); return; }
+    if (keepHead) box.appendChild(document.createTextNode(t.slice(0, keepHead).replace(/\S*$/, '')));
+    box.appendChild(el('span', { class: 'gap' }, '⋯'));
+    if (keepTail) box.appendChild(document.createTextNode(t.slice(t.length - keepTail).replace(/^\S*/, '')));
+  });
+  return box;
+}
+
+function revStatusLabel(row) {
+  switch (row.status) {
+    case 'ready':    return row.hard ? 'changed, needs a look' : 'changed';
+    case 'conflict': return row.reason || 'needs a look';
+    case 'same':     return 'unchanged';
+    case 'stale':    return 'kept the Den’s newer text';
+    case 'blank':    return 'blank in sheet, left alone';
+    default:         return row.reason || 'refused';
+  }
+}
+
+async function buildRevisionReview(sheet, chain) {
+  const { head, blocks } = sheet;
+  const chainSet = new Set(chain);
+  const order = new Map(chain.map((a, i) => [a, i]));
+  const seen = new Map();
+  for (const b of blocks) seen.set(b.addr, (seen.get(b.addr) || 0) + 1);
+  const ctx = {
+    nodeSet: new Set(await state.db.nodes.toCollection().primaryKeys()),
+    imageIds: new Set(await state.db.images.toCollection().primaryKeys()),
+    fontNames: new Set((state.story.glyphSets || []).map(g => String(g.name || '').trim()))
+  };
+  const rows = [];
+  for (const b of blocks) {
+    const row = { addr: b.addr, status: 'refused', reason: '', notes: [], tick: false, hard: false, delta: null, ops: null };
+    rows.push(row);
+    if (seen.get(b.addr) > 1) { row.reason = 'in the sheet twice, left alone'; continue; }
+    if (!chainSet.has(b.addr)) {
+      row.reason = ctx.nodeSet.has(b.addr) ? 'outside ' + head.from + ' → ' + head.to : 'no node at this address';
+      continue;
+    }
+    const node = await getNode(b.addr);
+    if (!node) { row.reason = 'no node at this address'; continue; }
+    if (node.emptied) { row.reason = 'emptied in the Den, write it there'; continue; }
+    if (!b.text.trim()) { row.status = 'blank'; continue; }
+    row.denHash = revHash(node.text);
+    row.newText = b.text;
+    if (revNorm(b.text) === revNorm(node.text)) { row.status = 'same'; continue; }
+    if (b.print && revHash(b.text) === b.print) { row.status = 'stale'; continue; }
+    row.status = b.print && b.print === row.denHash ? 'ready' : 'conflict';
+    if (row.status === 'conflict') row.reason = b.print ? 'edited in the Den after export' : 'marker lost its fingerprint';
+    const check = revMarkupCheck(node.text, b.text, ctx);
+    row.notes = check.notes;
+    row.hard = check.hard;
+    row.ops = revDiff(revNorm(node.text), revNorm(b.text));
+    row.delta = { add: '+' + revWordsIn(row.ops, '+'), del: revWordsIn(row.ops, '-') };
+    row.tick = row.status === 'ready' && !row.hard;
+  }
+  rows.sort((x, y) => {
+    const a = order.has(x.addr) ? order.get(x.addr) : 1e9;
+    const b = order.has(y.addr) ? order.get(y.addr) : 1e9;
+    return a - b;
+  });
+  const missing = [];
+  for (const a of chain) {
+    if (seen.has(a)) continue;
+    const n = await getNode(a);
+    if (!isNodeEmpty(n)) missing.push(a);
+  }
+  return {
+    from: head.from, to: head.to, chain, chainSet, rows, missing,
+    rowByAddr: new Map(rows.map(r => [r.addr, r]))
+  };
+}
+
+/* ----- Return a revision ----- */
+
+let revFileInput = null;
+
+async function openReturnRevision() {
+  if (!state.story || !state.db) return;
+  const undoRec = await state.db.meta.get('revisionUndo').catch(() => null);
+  const body = el('div', { class: 'chapter-export' },
+    el('div', { class: 'rev-hint' },
+      'Bring a revised chapter back from a revision sheet. Only node text changes, and only on the sheet’s own range. You see every change before anything is written.'),
+    el('div', { class: 'pick-opt-actions' },
+      el('button', { class: 'btn', onclick: () => { resolvePopup(null); pickRevisionFile(); } }, 'Pick file'),
+      el('button', { class: 'btn primary', onclick: () => { resolvePopup(null); openRevisionPaste(); } }, 'Paste'))
+  );
+  if (undoRec && undoRec.value && undoRec.value.entries && undoRec.value.entries.length) {
+    const u = undoRec.value;
+    body.appendChild(el('button', { class: 'rev-undo', onclick: () => { resolvePopup(null); undoRevision(); } },
+      'Undo last revision · ' + u.entries.length + (u.entries.length === 1 ? ' node, ' : ' nodes, ') + u.from + ' → ' + u.to));
+  }
+  body.appendChild(el('div', { class: 'popup-actions' },
+    el('button', { class: 'btn ghost', onclick: () => resolvePopup(null) }, 'Cancel')));
+  showPopup('Return a revision', body, { noActions: true });
+}
+
+function pickRevisionFile() {
+  if (!revFileInput) {
+    revFileInput = el('input', { type: 'file', accept: '.txt,text/plain', class: 'file-input', style: 'display: none;' });
+    revFileInput.addEventListener('change', async () => {
+      const f = revFileInput.files[0];
+      revFileInput.value = '';
+      if (!f) return;
+      revisionIntake(await f.text());
+    });
+    document.body.appendChild(revFileInput);
+  }
+  revFileInput.click();
+}
+
+function openRevisionPaste() {
+  const ta = el('textarea', {
+    class: 'popup-input rev-paste',
+    placeholder: 'Paste the whole sheet here, header included',
+    autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false'
+  });
+  const readBtn = el('button', { class: 'btn primary', onclick: () => {
+    const text = ta.value;
+    resolvePopup(null);
+    revisionIntake(text);
+  } }, 'Read sheet');
+  const actions = el('div', { class: 'popup-actions' },
+    el('button', { class: 'btn ghost', onclick: () => resolvePopup(null) }, 'Cancel'),
+    readBtn);
+  if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+    actions.insertBefore(el('button', { class: 'btn', style: 'margin-right: auto;', onclick: async () => {
+      try { ta.value = await navigator.clipboard.readText(); } catch (e) { toast('Clipboard not available, paste by hand'); }
+    } }, 'From clipboard'), actions.firstChild);
+  }
+  showPopup('Paste a revision sheet', el('div', { class: 'chapter-export' }, ta, actions), { noActions: true });
+}
+
+async function revisionIntake(text) {
+  const refuse = (title, msg) => showPopup(title, msg, { okLabel: 'OK' });
+  const sheet = parseRevisionSheet(text);
+  if (sheet.error === 'damaged') return refuse('A marker got damaged', 'Line ' + sheet.line + ' looks like a <<< marker >>> but doesn’t read cleanly, so the text around it can’t be placed safely. Fix that line to match the others, or export a fresh sheet.');
+  if (sheet.error) return refuse('Not a revision sheet', 'Revision sheets start with "# ' + REV_MAGIC + '". Export one from Export → Export chapter. For .cyoa files, use Import.');
+  const { head, blocks } = sheet;
+  if (!head.slug || !head.from || !head.to) return refuse('Header is incomplete', 'The story-id or range line at the top of the sheet is missing, so there’s nothing to check it against. Export a fresh sheet.');
+  if (head.slug !== state.story.slug) return refuse('Wrong story', 'This sheet belongs to "' + (head.title || head.slug) + '". Open that story, then return it there.');
+  if (!blocks.length) return refuse('No nodes found', 'No <<< marker >>> lines survived in this sheet.');
+  const res = await chapterPath(head.from, head.to);
+  if (!res.ok) return refuse('Range doesn’t hold', head.from + ' → ' + head.to + ' isn’t a chapter in this story any more: ' + res.reason + '.');
+  const review = await buildRevisionReview(sheet, res.path);
+  pickEnter('revise', { review, start: head.from });
+  haptic(10);
+  await navigateTo(head.from, true, { noShift: true });
+  openRevisionReview();
+}
+
+function openRevisionReview(focusAddr) {
+  const p = state.pick;
+  if (!pickActive() || p.kind !== 'revise') return;
+  const r = p.review;
+  const actionable = (row) => row.status === 'ready' || row.status === 'conflict';
+
+  const applyBtn = el('button', { class: 'btn primary', onclick: () => applyRevision() });
+  const summary = el('div', { class: 'rev-summary' });
+  const refresh = () => {
+    const n = r.rows.filter(x => x.tick).length;
+    applyBtn.textContent = n ? 'Apply ' + n : 'Apply';
+    applyBtn.disabled = !n;
+    const c = (f) => r.rows.filter(f).length;
+    const chips = [
+      ['', c(x => x.status === 'ready' && !x.hard), 'changed'],
+      ['warn', c(x => x.status === 'conflict' || (x.status === 'ready' && x.hard)), 'need a look'],
+      ['', c(x => x.status === 'same' || x.status === 'stale' || x.status === 'blank'), 'left alone'],
+      ['bad', c(x => x.status === 'refused'), 'refused']
+    ];
+    summary.replaceChildren(...chips.filter(ch => ch[1]).map(([cls, num, label]) =>
+      el('span', { class: cls }, el('b', {}, String(num)), ' ' + label)));
+    const bar = document.querySelector('.pick-bar');
+    if (bar && pickActive()) bar.replaceWith(buildPickBar());
+  };
+
+  const list = el('div', { class: 'rev-list' });
+  let focusEl = null;
+  for (const row of r.rows) {
+    const cls = ['rev-row', row.status];
+    if (row.hard) cls.push('hard');
+    if (row.tick) cls.push('on');
+    const wrap = el('div', { class: cls.join(' ') });
+    const check = el('span', { class: 'rev-check' + (actionable(row) ? '' : ' none') },
+      el('i', {}, svg(ICON.check)));
+    const head = el('button', { class: 'rev-row-head' },
+      check,
+      el('span', { class: 'rev-addr' }, row.addr),
+      el('span', { class: 'rev-status' }, revStatusLabel(row)),
+      row.delta && el('span', { class: 'rev-delta' }, el('span', { class: 'add' }, row.delta.add), ' −' + row.delta.del),
+      row.ops && el('span', { class: 'rev-chev' }, svg(ICON.chev))
+    );
+    wrap.appendChild(head);
+    if (row.notes.length) {
+      wrap.appendChild(el('div', { class: 'rev-notes' },
+        row.notes.map(nt => el('div', { class: 'rev-note ' + nt.level }, nt.text))));
+    }
+    let diffBox = null, diffFoot = null;
+    const toggleOpen = () => {
+      if (!row.ops) return;
+      if (diffBox) {
+        diffBox.remove(); diffFoot.remove(); diffBox = diffFoot = null;
+        wrap.classList.remove('open');
+        return;
+      }
+      diffBox = revRenderDiff(row.ops);
+      diffFoot = el('div', { class: 'rev-diff-foot' },
+        el('button', { class: 'btn ghost', onclick: async () => {
+          closeOverlay();
+          await navigateTo(row.addr, true);
+        } }, 'Open ' + row.addr));
+      wrap.append(diffBox, diffFoot);
+      wrap.classList.add('open');
+    };
+    check.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!actionable(row)) { toggleOpen(); return; }
+      row.tick = !row.tick;
+      wrap.classList.toggle('on', row.tick);
+      haptic(6);
+      refresh();
+    });
+    head.addEventListener('click', toggleOpen);
+    list.appendChild(wrap);
+    if (focusAddr && row.addr === focusAddr) { focusEl = wrap; if (row.ops) toggleOpen(); }
+  }
+
+  const footNote = r.missing.length
+    ? 'Not in the sheet, left alone: ' + (r.missing.length > 8 ? r.missing.slice(0, 8).join(' ') + ' +' + (r.missing.length - 8) : r.missing.join(' '))
+    : 'Nothing is written until you apply';
+  const overlay = el('div', { class: 'rev-wrap' },
+    el('div', { class: 'writer-head' },
+      el('div', { class: 'writer-title' }, 'Revision · ' + r.from + ' → ' + r.to),
+      el('div', { class: 'writer-actions' },
+        el('button', { class: 'btn ghost', onclick: () => { closeOverlay(); renderMain(); } }, 'Browse'),
+        applyBtn)),
+    summary,
+    list,
+    el('div', { class: 'rev-foot' },
+      el('div', { class: 'rev-foot-note' }, footNote),
+      el('button', { class: 'btn ghost', style: 'color: var(--rate-h);', onclick: () => { closeOverlay(); pickExit(); } }, 'Discard'))
+  );
+  refresh();
+  openOverlay(overlay);
+  if (focusEl) setTimeout(() => focusEl.scrollIntoView({ block: 'start' }), 260);
+}
+
+async function applyRevision() {
+  const p = state.pick;
+  if (!pickActive() || p.kind !== 'revise') return;
+  const r = p.review;
+  const picks = r.rows.filter(x => x.tick && x.newText != null);
+  if (!picks.length) return;
+  const undo = [], skipped = [];
+  try {
+    await state.db.transaction('rw', state.db.nodes, state.db.meta, async () => {
+      for (const row of picks) {
+        const node = await state.db.nodes.get(row.addr);
+        if (!node || node.emptied || revHash(node.text) !== row.denHash) { skipped.push(row.addr); continue; }
+        const before = node.text;
+        node.text = row.newText;
+        await state.db.nodes.put(node);
+        undo.push({ address: row.addr, before, after: row.newText });
+      }
+      if (undo.length) {
+        await state.db.meta.put({ key: 'revisionUndo', value: { at: Date.now(), from: r.from, to: r.to, entries: undo } });
+      }
+    });
+  } catch (e) {
+    toast('Nothing written, the save failed');
+    return;
+  }
+  for (const u of undo) await statsRecordDiff(u.before, u.after);
+  closeOverlay();
+  await pickExit();
+  haptic(15);
+  const msg = el('div', {},
+    el('div', {}, undo.length + (undo.length === 1 ? ' node revised' : ' nodes revised') + (undo.length ? ': ' + undo.map(u => u.address).join(' ') : '') + '.'),
+    skipped.length ? el('div', { style: 'margin-top: 10px; color: var(--ink-soft);' },
+      'Changed in the Den while you were reviewing, so left alone: ' + skipped.join(' ') + '.') : null);
+  const again = await showPopup('Revision applied', msg, { confirm: true, okLabel: 'Done', cancelLabel: 'Undo' });
+  if (again === false && undo.length) await undoRevision();
+}
+
+async function undoRevision() {
+  if (!state.db) return;
+  const rec = await state.db.meta.get('revisionUndo').catch(() => null);
+  const u = rec && rec.value;
+  if (!u || !u.entries || !u.entries.length) { toast('Nothing to undo'); return; }
+  const restored = [], kept = [];
+  await state.db.transaction('rw', state.db.nodes, state.db.meta, async () => {
+    for (const e of u.entries) {
+      const node = await state.db.nodes.get(e.address);
+      if (!node || node.emptied || node.text !== e.after) { kept.push(e.address); continue; }
+      node.text = e.before;
+      await state.db.nodes.put(node);
+      restored.push(e);
+    }
+    await state.db.meta.delete('revisionUndo');
+  });
+  for (const e of restored) await statsRecordDiff(e.after, e.before);
+  await renderMain();
+  toast(restored.length + (restored.length === 1 ? ' node restored' : ' nodes restored') + (kept.length ? ', ' + kept.length + ' changed since, kept' : ''));
+  haptic(12);
 }
 
 /* ----- Import logic ----- */
@@ -11750,6 +12806,8 @@ async function openTreeView() {
       if (hasText)    rect.setAttribute('fill', 'var(--bg-elev)');
       if (isEmptied)  { rect.setAttribute('stroke-dasharray', '4 3'); rect.setAttribute('fill', 'var(--bg-card)'); }
       g.appendChild(rect);
+      const pickMark = pickTreeMark(n.address);
+      if (pickMark) g.appendChild(svgEl('rect', { x: 0, y: 0, width: 3, height: NODE_H, class: 'pick-mark' + (pickMark === 'soft' ? ' soft' : '') }));
 
       if (!isEmptied) {
         const dot = svgEl('circle', { cx: NODE_W - 8, cy: 8, r: 3, fill: ratingColors[rating] || 'var(--ink-dim)' });
@@ -11843,7 +12901,8 @@ async function openTreeView() {
   );
   const header = el('div', { class: 'tree-header' },
     el('div', { class: 'tree-title' }, 'Tree · ' + allNodes.length + ' nodes' +
-      (ghosts.size > 0 ? ' · ' + ghosts.size + ' gap' + (ghosts.size === 1 ? '' : 's') : '')),
+      (ghosts.size > 0 ? ' · ' + ghosts.size + ' gap' + (ghosts.size === 1 ? '' : 's') : '') +
+      pickTreeTitle()),
     headerActions
   );
 
