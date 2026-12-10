@@ -11057,7 +11057,8 @@ async function doExport(mode, opts = {}) {
     }
   }
 
-  const blob = new Blob([lines.join('\n')], { type: 'application/octet-stream' });
+  const outText = (isTxt ? '\uFEFF' : '') + lines.join('\n');
+  const blob = new Blob([outText], { type: 'application/octet-stream' });
   const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const filename = mode === 'branch' ? `${state.story.slug}_${state.currentAddr}_${ts}.${ext}` :
                    mode === 'path'   ? `${state.story.slug}_path_${state.currentAddr}_${ts}.${ext}` :
@@ -11068,7 +11069,7 @@ async function doExport(mode, opts = {}) {
   if (window.Capacitor?.isNativePlatform?.() && typeof filesystem?.writeFile === 'function') {
     await filesystem.writeFile({
       path: filename,
-      data: await blob.text(),
+      data: outText,
       directory: 'DOCUMENTS',
       encoding: 'utf8'
     });
@@ -11327,10 +11328,12 @@ function pickExportChoose() {
 }
 
 function fileStamp() {
-  return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + '-' + p(d.getMinutes()) + '-' + p(d.getSeconds());
 }
 
 async function saveTextFile(filename, text) {
+  if (/\.txt$/i.test(filename) && text.charCodeAt(0) !== 0xFEFF) text = '\uFEFF' + text;
   const filesystem = window.Capacitor?.Plugins?.Filesystem;
   if (window.Capacitor?.isNativePlatform?.() && typeof filesystem?.writeFile === 'function') {
     await filesystem.writeFile({ path: filename, data: text, directory: 'DOCUMENTS', encoding: 'utf8' });
