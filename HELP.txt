@@ -371,6 +371,20 @@ EXPORT & IMPORT
       line per node. Edit it in any app you like. Leave the marker lines
       alone.
 
+  Lathe (Android only)
+      Menu → Lathe from here. The story streams in chunks of whole
+      paragraphs, at least as many words as the slider says. The
+      original sits on top and you rewrite below; an empty box leaves a
+      chunk as it was. It follows the story on its own and asks only at
+      forks. Read it through shows the pass as one page. Done writes back
+      only the nodes you changed, text only. Nothing else in the story
+      moves.
+
+  Lathe backups
+      Every node a pass reads is copied first, up to 8 versions each.
+      Menu → Lathe backups (or the stack button inside Lathe) lists them,
+      most recently touched first, with Copy on each version.
+
   Return a revision
       Menu → Return a revision. Pick or paste a sheet. It only replaces
       node text, and only on the sheet's own range: nothing is created,

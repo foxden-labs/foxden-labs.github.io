@@ -5173,6 +5173,8 @@ const ICON = {
   close:   '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
   chev:    '<polyline points="6 9 12 15 18 9"/>',
   revise:  '<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
+  lathe:   '<path d="M3 6h18M3 18h18"/><path d="M6 10h12M8 14h8"/>',
+  stack:   '<path d="M4 8l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4"/>',
   palette: '<circle cx="13.5" cy="6.5" r="0.5" fill="currentColor"/><circle cx="17.5" cy="10.5" r="0.5" fill="currentColor"/><circle cx="8.5" cy="7.5" r="0.5" fill="currentColor"/><circle cx="6.5" cy="12.5" r="0.5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
   jump:    '<path d="M9 11l3-3 3 3"/><path d="M12 8v8"/><circle cx="12" cy="12" r="10"/>',
   discord: '<path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419-.0190 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9554 2.4189-2.1568 2.4189Z" fill="currentColor" stroke="none"/>'
@@ -7707,6 +7709,7 @@ async function closeTool() {
    entries and only fire popstate inside its frame; the Den hears one only
    when the tool's entry itself is popped, which means "leave the tool". */
 window.addEventListener('popstate', (e) => {
+  if (window.Lathe && window.Lathe.onPop(e)) { e.stopImmediatePropagation(); return; }
   if (!toolSt) return;
   e.stopImmediatePropagation();
   closeTool();
@@ -7738,6 +7741,7 @@ window.addEventListener('popstate', (e) => {
   let asking = false;
 
   AppPlugin.addListener('backButton', async () => {
+    if (window.Lathe && window.Lathe.back()) return;
     if ($popupHost.classList.contains('show')) { resolvePopup(null); return; }
 
     if (dotPop) { closeDotPop(); return; }
@@ -7895,6 +7899,10 @@ function openMenu() {
     if (!state.currentAddr) return;
     openWriter('edit', { addr: state.currentAddr });
   }));
+  if (window.Lathe && window.Lathe.available) {
+    body.appendChild(row('lathe', 'Lathe from here', 'Rework the prose chunk by chunk', () => window.Lathe.open(state.currentAddr)));
+    body.appendChild(row('stack', 'Lathe backups', 'Copies of every node Lathe touched', () => window.Lathe.backups()));
+  }
   body.appendChild(row('search', 'Search', 'Keyword, author, address', () => openSearchSheet()));
   body.appendChild(row('bookmark', 'Bookmarks', null, () => openBookmarksSheet()));
   body.appendChild(row('book', 'Glossary', 'Visible from this node', () => openGlossarySheet()));
@@ -9003,6 +9011,8 @@ function openHelpSheet() {
   row('Export path', 'Walks backward from the current node to the root and exports the linear narrative thread as a readable .txt file. Not importable — this is for reading, not sharing.');
   row('Export chapter', 'Starts at the current node and puts a bar above the controls. Walk, jump, or tap through the tree to where the chapter ends and the bar keeps count. Export from the bar as a reading copy or a revision sheet. The X (or Back) returns you to where you started. Forced shift, the memory tracker and resume all pause while the bar is up.');
   row('Revision sheet', 'The chapter as plain text with all markup kept, one <<< marker >>> line per node. Edit it in any app you like. Leave the marker lines alone.');
+  row('Lathe (Android)', 'Menu \u2192 Lathe from here. The story streams in chunks of whole paragraphs, at least as many words as the slider says. The original sits on top, you rewrite below, an empty box leaves a chunk as it was. It follows the story on its own and asks only at forks. Read it through shows the pass as one page. Done writes back only the nodes you changed, text only. Nothing else in the story moves.');
+  row('Lathe backups', 'Every node a pass reads is copied first, up to 8 versions each. Menu \u2192 Lathe backups (or the stack button inside Lathe) lists them, most recently touched first, with Copy on each version.');
   row('Return a revision', 'Menu → Return a revision. Pick or paste a sheet. It only replaces node text, and only on the sheet\u2019s own range: nothing is created, moved, emptied or rewired. The review shows every change as a diff before anything is written. Nodes edited in the Den since the export, broken markup and unknown images come in unticked. Undo is offered right after, and again from the same menu row.');
   row('Import', 'Tap Import in the story picker or Menu → Import. Pick a .cyoa file. The imported tree is grafted as a new branch at your current node. Addresses get rewritten automatically so they do not collide with existing content.');
   row('Compatibility', '.cyoa files are interchangeable with the bash terminal version of this engine. Same format, same address system.');
@@ -13162,6 +13172,1506 @@ waitForDexie(() => {
   });
 });
 
+</script>
+<script>
+/* ----- Lathe: chunk-by-chunk rewriting, Android only -----
+   Lives in its own shadow root and its own database (lathe_<story>). The
+   only thing it does to the Den's data is replace node text, on Done. */
+(function () {
+'use strict';
+const LATHE_CSS = `
+:host{
+  --bg:#000;--bg-raised:#0b0b0c;--bg-card:#0e0e10;--bg-elev:#17181b;--line:#26282d;--line-soft:#17181b;
+  --ink:#ebe6dc;--ink-soft:#a8a39a;--ink-dim:#5e5d5a;--fox:#f97316;--danger:#d65540;--over:#e8553f;--amber:#e0a83b;
+  --rate-l:#7cb38a;--rate-m:#e0a83b;--rate-h:#d65540;
+  --sans:"Helvetica Neue","Helvetica","Arial",sans-serif;
+  --serif:Georgia,"Times New Roman","DejaVu Serif",serif;
+  --mono:"JetBrains Mono","SF Mono","Menlo","Consolas",monospace;
+  --ease:cubic-bezier(.4,0,.2,1);--out:cubic-bezier(.2,.8,.2,1);
+  --pad:16px;
+  --w-font:var(--sans);--w-size:17px;--w-lead:1.65;--w-ink:#c6c0b4;
+  font-family:var(--sans);font-size:16px;line-height:normal;letter-spacing:normal;text-transform:none;color:var(--ink);
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+input,textarea{font:inherit;color:inherit}
+svg{display:block}
+[hidden]{display:none!important}
+
+/* ---------- drawer (stand-in for a Den story) ---------- */
+.top{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:8px;padding:calc(14px + env(safe-area-inset-top)) var(--pad) 12px;background:linear-gradient(var(--bg) 78%,rgba(0,0,0,0))}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.mark{width:22px;height:22px;flex-shrink:0}
+.word{font-weight:700;font-size:14px;letter-spacing:4.2px;text-transform:uppercase}
+.top-btn{height:34px;min-width:34px;padding:0 10px;border:1px solid var(--line);color:var(--ink-soft);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;transition:border-color 160ms var(--ease),color 160ms var(--ease),transform 120ms var(--ease),opacity 160ms}
+.top-btn:active{transform:scale(.95);border-color:var(--fox);color:var(--ink)}
+.top-btn svg{width:15px;height:15px}
+.top-btn.icon{width:34px;padding:0}
+.top-btn.go{color:var(--fox);border-color:var(--fox)}
+.top-btn.aa{font-size:13px;letter-spacing:.4px;text-transform:none;font-weight:500}
+.top-btn:disabled{opacity:.3;pointer-events:none}
+.list{display:flex;flex-direction:column;padding:0 var(--pad) calc(28px + env(safe-area-inset-bottom))}
+.story-head{padding:6px 0 14px}
+.sh-k{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--ink-dim)}
+.sh-v{margin-top:4px;font-weight:700;font-size:15px;letter-spacing:1.6px;text-transform:uppercase}
+.sh-s{margin-top:4px;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim)}
+.resume{position:relative;width:100%;display:flex;align-items:center;gap:14px;padding:13px 14px;margin-bottom:14px;border:1px solid var(--line);background:var(--bg-card);text-align:left;overflow:hidden;transition:transform 120ms var(--ease)}
+.resume::after{content:"";position:absolute;left:0;top:0;height:2px;width:34%;background:var(--fox)}
+.resume:active{transform:scale(.99)}
+.resume-main{flex:1;min-width:0}
+.resume-k{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--fox)}
+.resume-v{margin-top:5px;font-family:var(--mono);font-size:11.5px;color:var(--ink-soft)}
+.resume svg{width:18px;height:18px;color:var(--fox);flex-shrink:0}
+.nrow{width:100%;display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-soft);text-align:left;transition:background 140ms var(--ease)}
+.nrow:active{background:var(--bg-elev)}
+.n-addr{flex-shrink:0;min-width:3.6em;font-family:var(--mono);font-size:12px;color:var(--ink);padding-top:1px}
+.n-addr i{font-style:normal;color:var(--ink-dim)}
+.n-main{flex:1;min-width:0}
+.n-prev{font-size:13.5px;line-height:1.45;color:var(--ink-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.n-meta{margin-top:4px;font-family:var(--mono);font-size:10px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.4px}
+.n-meta .w{color:var(--fox)}
+.nrow.emptied .n-prev{font-style:italic;color:var(--ink-dim)}
+.foot-note{padding:18px 0 0;font-family:var(--mono);font-size:10.5px;line-height:1.7;color:var(--ink-dim)}
+
+.btn{height:44px;padding:0 18px;border:1px solid var(--line);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform 120ms var(--ease),border-color 160ms var(--ease),background 300ms var(--ease),color 300ms,opacity 160ms}
+.btn:active{transform:scale(.97)}
+.btn svg{width:14px;height:14px;flex-shrink:0}
+.btn.primary{background:var(--fox);border-color:var(--fox);color:#000}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+.btn.ghost{color:var(--ink-soft)}
+.btn:disabled{opacity:.3;pointer-events:none}
+
+/* ---------- the lathe: full-focus desk ---------- */
+.desk{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:#000;transition:clip-path 420ms var(--out)}
+.dbar{flex-shrink:0;position:relative;z-index:2;padding:calc(10px + env(safe-area-inset-top)) var(--pad) 0;background:#000}
+.dbar-row{display:flex;align-items:center;gap:8px;min-height:40px}
+.dback{width:34px;height:34px;margin-left:-6px;display:grid;place-items:center;color:var(--ink-soft);transition:opacity 700ms var(--ease),color 160ms,transform 120ms var(--ease)}
+.dback svg{width:18px;height:18px}
+.dback:active{transform:scale(.92);color:var(--fox)}
+.dmeta{flex:1;min-width:0;transition:opacity 700ms var(--ease)}
+.dt-name{font-weight:700;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-sub{margin-top:4px;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.dt-sub b{font-weight:400;color:var(--fox)}
+.dtools{display:flex;gap:6px;transition:opacity 700ms var(--ease)}
+.desk.quiet .dback,.desk.quiet .dmeta,.desk.quiet .dtools,.desk.quiet .ctl{opacity:.22}
+.desk.typing .dbar,.desk.typing .mid{display:none}
+.desk.typing .pane.src{flex:.8 1 0}
+.desk.typing .view{padding-top:10px;padding-bottom:12px}
+.desk.typing .edit{padding-top:10px;padding-bottom:16px}
+.kbar{display:none;flex-shrink:0;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) var(--pad) 6px;background:#000;border-bottom:1px solid var(--line-soft)}
+.desk.typing .kbar{display:flex}
+.kbar .top-btn{height:38px}
+.kbar .kx{width:38px;padding:0}
+.kbar .kgo{flex:1}
+.kbar .kgo.next{border-color:var(--fox);color:var(--fox)}
+.kbar .kdone{background:var(--fox);border-color:var(--fox);color:#000}
+.kbar .kcopy{padding:0 9px;gap:5px}
+.kbar .kcopy svg{width:13px;height:13px}
+.kbar .kcopy.arm{background:var(--fox);border-color:var(--fox);color:#000}
+.kbar .kpos{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+.gate{margin:0 var(--pad) 10px;padding:10px 12px;border:1px solid var(--line-soft);border-left:2px solid var(--amber);font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--ink-soft)}
+
+.ctl{display:flex;align-items:center;gap:8px;padding:10px 0 0;transition:opacity 700ms var(--ease)}
+.ctl-k{flex-shrink:0;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--ink-dim)}
+.step{display:flex;align-items:center;border:1px solid var(--line);flex-shrink:0}
+.step button{width:32px;height:30px;display:grid;place-items:center;color:var(--ink-soft);transition:color 140ms,background 140ms}
+.step button:active{background:var(--bg-elev);color:var(--fox)}
+.step button svg{width:12px;height:12px}
+.slide{position:relative;flex:1;height:30px;touch-action:pan-y;cursor:grab}
+.slide-track{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:var(--line)}
+.slide-fill{position:absolute;left:0;top:0;bottom:0;background:var(--fox);opacity:.55}
+.slide-ticks{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;display:flex;justify-content:space-between;pointer-events:none}
+.slide-ticks i{width:1px;height:6px;background:var(--line)}
+.slide-knob{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--fox);transition:transform 120ms var(--ease),box-shadow 160ms}
+.slide.drag .slide-knob{transform:scale(1.25);box-shadow:0 0 0 5px rgba(249,115,22,.14)}
+.slide-val{flex-shrink:0;min-width:58px;text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+.slide-val i{font-style:normal;color:var(--ink-dim)}
+
+.lane{display:flex;align-items:center;gap:6px;padding:10px 0 12px;transition:opacity 700ms var(--ease)}
+.desk.quiet .lane{opacity:.22}
+.navb{flex-shrink:0;min-width:62px;height:34px;padding:0 10px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--ink-soft);transition:transform 120ms var(--ease),border-color 160ms,color 160ms,opacity 160ms}
+.navb:active{transform:scale(.94);border-color:var(--fox);color:var(--fox)}
+.navb.next{border-color:var(--fox);color:var(--fox)}
+.navb svg{width:16px;height:16px}
+.navb:disabled{opacity:.25;pointer-events:none}
+.chips{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent);padding:0 8px}
+.chips::-webkit-scrollbar{display:none}
+.chip{position:relative;flex-shrink:0;height:30px;padding:0 9px;border:1px solid var(--line-soft);background:var(--bg-raised);font-family:var(--mono);font-size:11px;color:var(--ink-dim);display:inline-flex;align-items:center;gap:6px;transition:border-color 200ms var(--ease),color 200ms}
+.chip.seen{color:var(--ink-soft)}
+.chip.on{border-color:var(--fox);color:var(--ink)}
+.chip.ed::after{content:"";position:absolute;right:3px;top:3px;width:4px;height:4px;background:var(--fox)}
+.chip .fk{color:var(--fox);font-size:10px}
+.chip.in{animation:chipIn 360ms var(--out)}
+@keyframes chipIn{from{opacity:0;transform:translateX(10px)}}
+
+.panes{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line-soft)}
+.pane{position:relative;min-height:0;display:flex;flex-direction:column}
+.pane.src{flex:var(--src-flex,1) 1 0}
+.pane.dst{flex:1.15 1 0}
+.view{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px var(--pad) 22px;font-family:var(--w-font);font-size:var(--w-size);line-height:var(--w-lead);color:var(--w-ink);white-space:pre-wrap;overflow-wrap:break-word;user-select:text;-webkit-user-select:text}
+.view .tk{color:var(--ink-dim)}
+.view .chunk-text{animation:chunkIn 220ms var(--out)}
+.view.back .chunk-text{animation:chunkBack 220ms var(--out)}
+@keyframes chunkIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes chunkBack{from{opacity:0;transform:translateY(-10px)}}
+.view.cut .chunk-text{text-decoration:line-through;text-decoration-color:rgba(214,85,64,.6);color:var(--ink-dim)}
+.seam{position:relative;display:flex;align-items:center;gap:10px;margin:-2px 0 14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.4px;color:var(--fox);white-space:nowrap}
+.seam::after{content:"";flex:1;height:2px;background:var(--fox);transform-origin:left;animation:seamIn 520ms var(--out) 80ms both}
+.seam i{font-style:normal;color:var(--ink-dim)}
+@keyframes seamIn{from{transform:scaleX(0)}}
+.ahead{margin-top:18px;display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.3px;color:var(--ink-dim);white-space:normal}
+.ahead::before{content:"";width:18px;height:1px;background:var(--line);flex-shrink:0}
+.ahead b{font-weight:400;color:var(--fox)}
+.ahead button{margin-left:auto;font-family:var(--sans);font-size:9.5px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--ink-soft);border:1px solid var(--line);height:26px;padding:0 9px}
+.ahead button:active{border-color:var(--fox);color:var(--fox)}
+.src .pane-tag{top:auto;bottom:6px}
+.pane-tag{position:absolute;right:var(--pad);top:8px;z-index:1;font-size:8.5px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--ink-dim);pointer-events:none;opacity:.7}
+
+.mid{flex-shrink:0;display:flex;align-items:center;gap:6px;padding:7px var(--pad);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);background:var(--bg-raised)}
+.mid .state{flex:1;min-width:0;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mid .state b{font-weight:400;color:var(--fox)}
+.mid .state .r{color:var(--over)}
+.tb{height:30px;padding:0 10px;border:1px solid var(--line);font-size:9.5px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--ink-soft);display:inline-flex;align-items:center;gap:6px;flex-shrink:0;transition:transform 120ms var(--ease),border-color 160ms,color 160ms,background 160ms}
+.tb svg{width:13px;height:13px}
+.tb:active{transform:scale(.95);border-color:var(--fox)}
+.tb.on{border-color:var(--over);color:var(--over)}
+.tb.arm{border-color:var(--fox);color:#000;background:var(--fox)}
+.tb.icon{width:30px;padding:0;justify-content:center}
+
+.edit{flex:1;min-height:0;width:100%;resize:none;border:0;outline:none;border-radius:0;background:transparent;color:var(--w-ink);caret-color:var(--fox);
+  font-family:var(--w-font);font-size:var(--w-size);line-height:var(--w-lead);padding:16px var(--pad) 40px;
+  white-space:pre-wrap;overflow-wrap:break-word;user-select:text;-webkit-user-select:text;overscroll-behavior:contain}
+.edit::placeholder{color:#3a3936}
+.edit::selection{background:rgba(249,115,22,.30)}
+.edit:disabled{opacity:.25}
+.dst .seam-mini{position:absolute;left:0;right:0;top:0;height:2px;background:var(--fox);transform-origin:left;animation:seamIn 520ms var(--out) 160ms both;z-index:1}
+
+.endcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:100%;padding:24px var(--pad);text-align:center;white-space:normal;font-family:var(--sans)}
+.endcard .ek{font-weight:700;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--ink)}
+.endcard .et{font-family:var(--mono);font-size:11.5px;line-height:1.7;color:var(--ink-dim);max-width:320px}
+.endcard .et b{font-weight:400;color:var(--fox)}
+.endcard .eb{display:flex;flex-direction:column;gap:8px;width:100%;max-width:260px;margin-top:6px}
+
+/* overlays inside the desk: read-through and finish */
+.over{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;background:#000;clip-path:inset(0 0 100% 0);transition:clip-path 380ms var(--out)}
+.over.in{clip-path:inset(0)}
+.over-head{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) var(--pad) 10px;border-bottom:1px solid var(--line-soft)}
+.over-head .dmeta{flex:1}
+.reader{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:24px var(--pad) 30vh;font-family:var(--w-font);font-size:var(--w-size);line-height:var(--w-lead);color:var(--w-ink);user-select:text;-webkit-user-select:text}
+.reader .flow{max-width:38em;margin:0 auto}
+.reader p{white-space:pre-wrap;overflow-wrap:break-word;margin:0 0 1em}
+.reader .blk{position:relative;cursor:pointer;transition:background 200ms var(--ease)}
+.reader .blk:active{background:rgba(249,115,22,.05)}
+.reader .later{color:var(--ink-dim);cursor:default}
+.reader.marks .blk.ed::before{content:"";position:absolute;left:-10px;top:.35em;bottom:1.25em;width:2px;background:var(--fox)}
+.reader .seam-r{display:none}
+.reader.marks .seam-r{display:flex;align-items:center;gap:8px;margin:0 0 1em -2px;font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
+.reader.marks .seam-r::after{content:"";flex:1;height:1px;background:var(--line)}
+.reader .cutnote{display:none}
+.reader.marks .cutnote{display:block;margin:0 0 1em;font-family:var(--mono);font-size:10px;color:var(--over);opacity:.8}
+.reader .here{scroll-margin-top:30vh}
+.reader .tail{margin-top:30px;text-align:center;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim)}
+
+.fin-sum{flex-shrink:0;display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px var(--pad);border-bottom:1px solid var(--line-soft);font-size:9.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-dim)}
+.fin-sum b{font-family:var(--mono);font-weight:400;color:var(--ink)}
+.fin-sum .w b{color:var(--fox)}
+.fin-sum .c b{color:var(--amber)}
+.fin-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.frow{border-bottom:1px solid var(--line-soft)}
+.frow-head{width:100%;display:flex;align-items:center;gap:10px;padding:12px var(--pad) 12px 4px;text-align:left}
+.fcheck{flex-shrink:0;width:44px;height:36px;display:grid;place-items:center}
+.fcheck i{width:18px;height:18px;border:1px solid var(--ink-dim);display:grid;place-items:center;transition:background 120ms var(--ease),border-color 120ms}
+.fcheck i svg{width:14px;height:14px;color:#000;opacity:0;transform:scale(.6);transition:opacity 120ms,transform 160ms var(--out)}
+.frow.on .fcheck i{background:var(--fox);border-color:var(--fox)}
+.frow.on .fcheck i svg{opacity:1;transform:none}
+.fcheck.none{visibility:hidden}
+.f-addr{font-family:var(--mono);font-size:13px;color:var(--ink);min-width:3.4em}
+.f-st{flex:1;min-width:0;font-size:9.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-dim)}
+.frow.write .f-st{color:var(--fox)}
+.frow.conflict .f-st{color:var(--amber)}
+.frow.same .f-addr{color:var(--ink-dim)}
+.f-delta{font-family:var(--mono);font-size:11px;color:var(--ink-dim);white-space:nowrap}
+.f-delta .a{color:var(--fox)}
+.f-chev{width:16px;height:16px;color:var(--ink-dim);transition:transform 180ms var(--ease);flex-shrink:0}
+.f-chev svg{width:16px;height:16px}
+.frow.open .f-chev{transform:rotate(180deg)}
+.diff{margin:0 var(--pad) 14px 58px;padding:10px 12px;background:var(--bg-raised);border:1px solid var(--line-soft);font-family:var(--w-font);font-size:14px;line-height:1.6;color:var(--ink-soft);white-space:pre-wrap;overflow-wrap:break-word;user-select:text;-webkit-user-select:text;animation:chunkIn 180ms var(--out)}
+.diff ins{text-decoration:none;color:var(--ink);background:rgba(249,115,22,.2)}
+.diff del{color:var(--ink-dim);text-decoration:line-through;text-decoration-color:rgba(214,85,64,.7)}
+.diff .gap{display:block;text-align:center;color:var(--ink-dim);font-family:var(--mono);font-size:11px;letter-spacing:2px;margin:4px 0}
+.fin-foot{flex-shrink:0;display:flex;flex-direction:column;gap:8px;padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.fin-note{font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--ink-dim)}
+.fin-btns{display:flex;gap:8px}
+.fin-btns .btn{flex:1}
+
+/* ---------- layers: sheets, popups, toast (Quire) ---------- */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.66);opacity:0;transition:opacity 220ms var(--ease)}
+.scrim.light{background:rgba(0,0,0,.18)}
+.scrim.in{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:90vh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg-raised);border-top:1px solid var(--line);transform:translateY(100%);transition:transform 300ms var(--out);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.sheet.in{transform:none}
+.sheet::before{content:"";position:absolute;left:0;top:-1px;height:2px;width:100%;background:var(--fox);transform-origin:left;transform:scaleX(0);transition:transform 520ms var(--out) 120ms;z-index:3}
+.sheet.in::before{transform:scaleX(1)}
+.sheet-head{display:flex;gap:14px;align-items:center;padding:20px var(--pad) 14px}
+.sheet-main{min-width:0;flex:1}
+.sheet-title{font-weight:700;font-size:16px;letter-spacing:1.8px;text-transform:uppercase;line-height:1.25}
+.sheet-host{margin-top:4px;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim)}
+.sheet-text{margin:0 var(--pad) 14px;padding:14px;max-height:38vh;overflow-y:auto;border:1px solid var(--line-soft);background:#000;font-size:15px;line-height:1.6;color:var(--w-ink);white-space:pre-wrap;overflow-wrap:break-word}
+.sheet-btns{display:flex;flex-direction:column;gap:8px;padding:0 var(--pad)}
+.rows{border-top:1px solid var(--line-soft)}
+.row{width:100%;display:flex;align-items:center;gap:14px;padding:0 var(--pad);min-height:54px;text-align:left;border-bottom:1px solid var(--line-soft)}
+.row-main{flex:1;min-width:0;padding:9px 0}
+.row-title{font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}
+.row-sub{margin-top:2px;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim)}
+.label{padding:18px var(--pad) 8px;font-size:10px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--ink-dim)}
+.vseg{display:flex;border:1px solid var(--line);flex-shrink:0}
+.vseg button{height:30px;padding:0 10px;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);transition:color 160ms,background 160ms}
+.vseg button+button{border-left:1px solid var(--line)}
+.vseg button.on{color:#000;background:var(--fox)}
+.step b{min-width:30px;text-align:center;font-family:var(--mono);font-size:11.5px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;border-left:1px solid var(--line);border-right:1px solid var(--line);line-height:30px}
+.wsample{margin:14px var(--pad);padding:14px;border:1px solid var(--line-soft);background:#000;color:var(--w-ink);font-family:var(--w-font);font-size:var(--w-size);line-height:var(--w-lead)}
+.wsample::first-letter{color:var(--fox)}
+
+.pop-host{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px}
+.pop-host .scrim{position:absolute;z-index:0}
+.pop{position:relative;width:100%;max-width:400px;max-height:calc(100% - 8px);overflow-y:auto;background:var(--bg-raised);border:1px solid var(--line);padding:20px var(--pad) 16px;transform:translateY(8px) scale(.98);opacity:0;transition:transform 240ms var(--out),opacity 200ms var(--ease)}
+.pop.in{transform:none;opacity:1}
+.pop::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:2px;background:var(--accent,var(--fox));transform-origin:left;transform:scaleX(0);transition:transform 460ms var(--out) 90ms}
+.pop.in::before{transform:scaleX(1)}
+.pop-title{font-weight:700;font-size:14px;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:10px}
+.pop-body{font-family:var(--mono);font-size:12px;line-height:1.65;color:var(--ink-soft);word-break:break-word}
+.pop-body b{font-weight:400;color:var(--ink)}
+.pop-actions{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.pop-area{width:100%;min-height:34vh;margin-top:10px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);outline:none;font-family:var(--mono);font-size:12px;line-height:1.45;resize:none;user-select:text;-webkit-user-select:text}
+.pop-area:focus{border-color:var(--fox)}
+
+/* fork picker: Den's choice rows */
+.choices{margin-top:12px;border:1px solid var(--line-soft)}
+.pop-host.top{place-items:start center;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+.pop-host.top .pop{display:flex;flex-direction:column;max-height:min(50vh,50dvh);overflow:hidden;padding:16px 14px 12px;transform:translateY(-10px) scale(.98)}
+.pop-host.top .pop.in{transform:none}
+.pop-host.top .pop-title{margin-bottom:6px}
+.pop-host.top .pop-body{font-size:11px;line-height:1.5}
+.pop-host.top .choices{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pop-host.top .pop-actions{margin-top:10px}
+.pop-host.top .btn{height:40px}
+.choice{display:flex;align-items:stretch;border-bottom:1px solid var(--line-soft);background:var(--bg-card);transition:background 120ms var(--ease),transform 90ms var(--ease);text-align:left;width:100%}
+.choice:last-child{border-bottom:none}
+.choice:active{background:var(--bg-elev);transform:scale(.985)}
+.choice.cur{box-shadow:inset 2px 0 0 var(--fox)}
+.choice-num{flex-shrink:0;width:36px;display:grid;place-items:center;font-size:12px;font-weight:700;letter-spacing:1px;color:var(--fox);border-right:1px solid var(--line-soft)}
+.choice-body{flex:1;min-width:0;padding:12px 14px}
+.choice-line1{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.5px;color:var(--ink-dim);margin-bottom:4px;text-transform:uppercase}
+.choice-rating{font-family:var(--mono);font-size:10px;font-weight:700;padding:1px 5px;border:1px solid currentColor}
+.choice-rating.L{color:var(--rate-l)}.choice-rating.M{color:var(--rate-m)}.choice-rating.H{color:var(--rate-h)}
+.choice-preview{font-family:var(--sans);font-size:14px;color:var(--ink-soft);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+
+.toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:80;max-width:calc(100% - 32px);transform:translate(-50%,12px);opacity:0;background:var(--bg-elev);border:1px solid var(--line);border-left:2px solid var(--tc,var(--fox));padding:10px 14px;font-family:var(--mono);font-size:11.5px;line-height:1.55;color:var(--ink);transition:transform 240ms var(--out),opacity 200ms var(--ease);pointer-events:none}
+.toast.in{transform:translate(-50%,0);opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:1ms!important;animation-duration:1ms!important}}
+
+/* backups */
+.bk-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.bk-node{border-bottom:1px solid var(--line-soft)}
+.bk-head{width:100%;display:flex;align-items:center;gap:12px;padding:13px var(--pad);text-align:left}
+.bk-addr{font-family:var(--mono);font-size:13px;color:var(--ink);min-width:3.6em}
+.bk-meta{flex:1;min-width:0;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-meta b{font-weight:400;color:var(--fox)}
+.bk-node.open .f-chev{transform:rotate(180deg)}
+.bk-vers{padding:0 var(--pad) 12px;display:flex;flex-direction:column;gap:8px;animation:chunkIn 180ms var(--out)}
+.bk-ver{border:1px solid var(--line-soft);background:var(--bg-raised)}
+.bk-vh{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line-soft);font-family:var(--mono);font-size:10.5px;color:var(--ink-dim)}
+.bk-vh .t{flex:1;min-width:0}
+.bk-vh .now{color:var(--rate-l)}
+.bk-vh .diff-now{color:var(--amber)}
+.bk-text{padding:10px 12px;max-height:7.5em;overflow:hidden;font-family:var(--w-font);font-size:14px;line-height:1.55;color:var(--ink-soft);white-space:pre-wrap;overflow-wrap:break-word;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);cursor:pointer}
+.bk-text.full{max-height:none;-webkit-mask-image:none;mask-image:none;user-select:text;-webkit-user-select:text;cursor:auto}
+.bk-empty{padding:40px var(--pad);text-align:center;font-family:var(--mono);font-size:11.5px;line-height:1.7;color:var(--ink-dim)}
+`;
+const hostEl = document.createElement('div');
+hostEl.id = 'lathe-host';
+hostEl.style.cssText = 'position:fixed;inset:0;z-index:9000;pointer-events:none;display:none';
+const root = hostEl.attachShadow({ mode: 'open' });
+root.innerHTML = '<style>' + LATHE_CSS + '\n.desk,.pop-host,.scrim,.sheet,.over{pointer-events:auto}</style><section class="desk" id="desk" hidden></section>';
+(document.body || document.documentElement).append(hostEl);
+const $ = s => root.querySelector(s);
+const act = () => root.activeElement;
+let shownT = 0;
+function showHost() { clearTimeout(shownT); hostEl.style.display = 'block'; }
+function maybeHideHost() { clearTimeout(shownT); shownT = setTimeout(() => { if (!layers.length && !toastEl && !D.layer) hostEl.style.display = 'none'; }, 450); }
+const haptic = ms => { try { if (typeof window.haptic === 'function') window.haptic(ms || 8); else if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} };
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style' && typeof v === 'object') { for (const sk in v) { if (sk.startsWith('--')) e.style.setProperty(sk, v[sk]); else e.style[sk] = v[sk]; } }
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : String(c));
+  return e;
+}
+const svgEl = m => { const t = document.createElement('template'); t.innerHTML = m.trim(); return t.content.firstChild; };
+const S2 = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square">';
+const IC = {
+  plus: S2 + '<path d="M12 4v16M4 12h16"/></svg>',
+  minus: S2 + '<path d="M4 12h16"/></svg>',
+  back: S2 + '<path d="M14.5 5l-7 7 7 7"/></svg>',
+  prev: S2 + '<path d="M6 15l6-6 6 6"/></svg>',
+  next: S2 + '<path d="M6 9l6 6 6-6"/></svg>',
+  chev: S2 + '<path d="M6 9l6 6 6-6"/></svg>',
+  check: S2 + '<path d="M4.5 12.5l5 5 10-11"/></svg>',
+  x: S2 + '<path d="M6 6l12 12M18 6L6 18"/></svg>',
+  down: S2 + '<path d="M12 4v13M6 11l6 6 6-6M5 21h14"/></svg>',
+  cut: S2 + '<path d="M4 12h16"/><path d="M7 8V5h10v3M7 16v3h10v-3"/></svg>',
+  reset: S2 + '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg>',
+  read: S2 + '<path d="M4 5h16M4 10h16M4 15h16M4 20h10"/></svg>',
+  split: S2 + '<rect x="4" y="4" width="16" height="16"/><path d="M4 11h16"/></svg>',
+  load: S2 + '<path d="M12 20V8M7 13l5-5 5 5M4 4h16"/></svg>',
+  play: S2 + '<path d="M8 5l10 7-10 7z"/></svg>',
+  stack: S2 + '<path d="M4 8l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4"/></svg>'
+};
+const ico = k => svgEl(IC[k]);
+const MARK = ['OOOOO', 'g.C.g', 'OCCCO', 'g.C.g', 'OOOOO'];
+function markSvg(cls) {
+  const col = { O: 'var(--fox)', C: 'var(--ink)', g: '#2c2c2e' };
+  let r = '';
+  MARK.forEach((row, y) => [...row].forEach((ch, x) => { if (col[ch]) r += '<rect x="' + (x + .1) + '" y="' + (y + .1) + '" width=".8" height=".8" fill="' + col[ch] + '"/>'; }));
+  return svgEl('<svg class="' + (cls || '') + '" viewBox="-.3 -.3 5.6 5.6" shape-rendering="crispEdges" aria-hidden="true">' + r + '</svg>');
+}
+
+const NF = new Intl.NumberFormat('en-US');
+const fmtN = n => NF.format(n);
+const WORDY = /[\p{L}\p{N}]/u;
+function countWords(s) {
+  if (!s) return 0;
+  const m = s.match(/\S+/g);
+  if (!m) return 0;
+  let n = 0;
+  for (let i = 0; i < m.length; i++) if (WORDY.test(m[i])) n++;
+  return n;
+}
+const plainText = t => String(t || '')
+  .replace(/\(\(([^|)]+)\|[^)]+\)\)/g, '$1')
+  .replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, '$1')
+  .replace(/\{\{[^{}:]+:([^}]*)\}\}/g, '$1')
+  .replace(/\[IMG:[^\]]*\]/g, '[image]')
+  .replace(/[*_~]{1,3}|#{2,}/g, '');
+
+/* ---------- text identity: same normalisation and hash as Return a revision ---------- */
+
+function revNorm(s) {
+  return String(s || '').replace(/\r\n?/g, '\n').normalize('NFC').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, '');
+}
+function revHash(s) {
+  const t = revNorm(s);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+function revDiff(a, b) {
+  const tok = (s) => s.match(/\s+|[\p{L}\p{N}][\p{L}\p{N}'\u2019_-]*|[^\s\p{L}\p{N}]/gu) || [];
+  const lcs = (A, B) => {
+    const n = A.length, m = B.length;
+    if (!n || !m) { const out = []; if (n) out.push(['-', A.join('')]); if (m) out.push(['+', B.join('')]); return out; }
+    if (n * m > 4000000) return null;
+    const W = m + 1;
+    const T = (n + 1) * W > 0xffff ? new Uint32Array((n + 1) * W) : new Uint16Array((n + 1) * W);
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+      T[i * W + j] = A[i] === B[j] ? T[(i + 1) * W + j + 1] + 1 : Math.max(T[(i + 1) * W + j], T[i * W + j + 1]);
+    const out = [];
+    const push = (k, t) => { const last = out[out.length - 1]; if (last && last[0] === k) last[1] += t; else out.push([k, t]); };
+    let i = 0, j = 0;
+    while (i < n && j < m) {
+      if (A[i] === B[j]) { push('=', A[i]); i++; j++; }
+      else if (T[(i + 1) * W + j] >= T[i * W + j + 1]) { push('-', A[i]); i++; }
+      else { push('+', B[j]); j++; }
+    }
+    while (i < n) push('-', A[i++]);
+    while (j < m) push('+', B[j++]);
+    return out;
+  };
+  const run = (A, B) => {
+    let pre = 0;
+    while (pre < A.length && pre < B.length && A[pre] === B[pre]) pre++;
+    let suf = 0;
+    while (suf < A.length - pre && suf < B.length - pre && A[A.length - 1 - suf] === B[B.length - 1 - suf]) suf++;
+    const mid = lcs(A.slice(pre, A.length - suf), B.slice(pre, B.length - suf));
+    if (!mid) return null;
+    const out = [];
+    if (pre) out.push(['=', A.slice(0, pre).join('')]);
+    out.push(...mid);
+    if (suf) out.push(['=', A.slice(A.length - suf).join('')]);
+    return out;
+  };
+  return run(tok(a), tok(b)) || run(a.split(/(?<=\n)/), b.split(/(?<=\n)/)) || [['-', a], ['+', b]];
+}
+function renderDiff(ops) {
+  const box = el('div', { class: 'diff' });
+  const CTX = 140;
+  ops.forEach(([k, t], idx) => {
+    if (k === '+') { box.append(el('ins', {}, t)); return; }
+    if (k === '-') { box.append(el('del', {}, t)); return; }
+    const first = idx === 0, last = idx === ops.length - 1;
+    const keepHead = first ? 0 : CTX, keepTail = last ? 0 : CTX;
+    if (t.length <= keepHead + keepTail + 40) { box.append(document.createTextNode(t)); return; }
+    if (keepHead) box.append(document.createTextNode(t.slice(0, keepHead).replace(/\S*$/, '')));
+    box.append(el('span', { class: 'gap' }, '\u22ef'));
+    if (keepTail) box.append(document.createTextNode(t.slice(t.length - keepTail).replace(/^\S*/, '')));
+  });
+  return box;
+}
+function diffWords(ops, kind) {
+  let n = 0;
+  for (const [k, t] of ops) if (k === kind) { const m = t.match(/[\p{L}\p{N}][\p{L}\p{N}'\u2019_-]*/gu); if (m) n += m.length; }
+  return n;
+}
+
+/* ---------- paragraphs and chunks: everything is a range into the node's own text ---------- */
+
+// Paragraph ranges [s, e) inside text. Blank lines split paragraphs; a node
+// with no blank lines at all falls back to single line breaks.
+function paraRanges(text) {
+  const t = String(text || '');
+  const sep = /\n[ \t]*\n/.test(t) ? /\n(?:[ \t]*\n)+/g : /\n/g;
+  const out = [];
+  let pos = 0, m;
+  const push = (s, e) => {
+    while (s < e && t[s] === '\n') s++;
+    while (e > s && (t[e - 1] === '\n' || t[e - 1] === '\r')) e--;
+    if (t.slice(s, e).trim()) out.push({ s, e });
+  };
+  while ((m = sep.exec(t))) { push(pos, m.index); pos = m.index + m[0].length; }
+  push(pos, t.length);
+  return out;
+}
+// From paragraph p0, take whole paragraphs until the word floor is met.
+function grab(text, paras, p0, floor) {
+  let p1 = p0, w = 0;
+  while (p1 < paras.length) {
+    w += countWords(text.slice(paras[p1].s, paras[p1].e));
+    p1++;
+    if (w >= floor) break;
+  }
+  return p1;
+}
+// Rebuild a node's text: untouched stretches stay byte-for-byte as they were.
+function reassemble(base, paras, edits) {
+  let out = base;
+  const list = edits.slice().sort((a, b) => b.p0 - a.p0);
+  for (const ed of list) {
+    let s = paras[ed.p0].s, e = paras[ed.p1 - 1].e;
+    let rep = ed.cut ? '' : ed.t;
+    if (ed.cut) {
+      if (ed.p1 < paras.length) e = paras[ed.p1].s;
+      else if (ed.p0 > 0) s = paras[ed.p0 - 1].e;
+    }
+    out = out.slice(0, s) + rep + out.slice(e);
+  }
+  return out;
+}
+const cleanEdit = t => String(t).replace(/\r\n?/g, '\n').replace(/^(?:[ \t]*\n)+/, '').replace(/(?:\n[ \t]*)+$/, '');
+
+/* ---------- prefs ---------- */
+
+const FONTS = { den: ['Den', 'var(--sans)'], serif: ['Serif', 'var(--serif)'], mono: ['Mono', 'var(--mono)'] };
+const INKS = { dim: ['Dim', '#8e887d'], soft: ['Soft', '#c6c0b4'], den: ['Den', '#e8e3d8'] };
+const PREFS = 'den.lathe.prefs';
+const PDEF = { font: 'den', size: 17, ink: 'soft', floor: 10, split: 1, marks: false };
+let prefs = { ...PDEF };
+try { const o = JSON.parse(localStorage.getItem(PREFS)); if (o && typeof o === 'object') for (const k in PDEF) if (typeof o[k] === typeof PDEF[k]) prefs[k] = o[k]; } catch (e) {}
+if (!FONTS[prefs.font]) prefs.font = 'den';
+if (!INKS[prefs.ink]) prefs.ink = 'soft';
+const FLOOR_MIN = 10, FLOOR_MAX = 400;
+prefs.floor = Math.max(FLOOR_MIN, Math.min(FLOOR_MAX, Math.round(prefs.floor / 10) * 10 || 10));
+const SPLITS = [0.55, 1, 1.6];
+if (!SPLITS[prefs.split]) prefs.split = 1;
+const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) {} };
+function applyLook() {
+  const st = hostEl.style;
+  st.setProperty('--w-font', FONTS[prefs.font][1]);
+  st.setProperty('--w-size', prefs.size + 'px');
+  st.setProperty('--w-ink', INKS[prefs.ink][1]);
+  st.setProperty('--src-flex', String(SPLITS[prefs.split]));
+}
+applyLook();
+
+/* ---------- the story: a stand-in for Den's tables ----------
+   Only four calls touch it: node(), targets(), write(), undo(). In Den
+   these become getNode, the options table, and one Dexie transaction. */
+
+let LDB = null, LDBslug = null;
+function ldb() {
+  const slug = state.story.slug;
+  if (LDB && LDBslug === slug) return LDB;
+  if (LDB) { try { LDB.close(); } catch (e) {} }
+  LDB = new Dexie('lathe_' + slug);
+  LDB.version(1).stores({ kv: 'key', backups: '++id, address, seen' });
+  LDBslug = slug;
+  return LDB;
+}
+const BACKUP_KEEP = 8;
+// Every node a pass touches gets copied here first. Same text twice only
+// refreshes the "seen" time; a different text becomes a new version.
+async function backup(address, text, why) {
+  if (!state.story || !text || !String(text).trim()) return;
+  const db = ldb(), hash = revHash(text), now = Date.now();
+  try {
+    await db.transaction('rw', db.backups, async () => {
+      const mine = await db.backups.where('address').equals(address).toArray();
+      const same = mine.find(b => b.hash === hash && b.text === text);
+      if (same) await db.backups.update(same.id, { seen: now });
+      else await db.backups.add({ address, text, hash, words: countWords(text), saved: now, seen: now, why });
+      const all = (await db.backups.where('address').equals(address).toArray()).sort((x, y) => y.saved - x.saved);
+      for (const old of all.slice(BACKUP_KEEP)) await db.backups.delete(old.id);
+    });
+  } catch (e) {}
+}
+
+// The Den's story, read once per opening into plain maps. Writes go straight
+// to the Den's nodes table, text only, and only where the node still holds
+// exactly what the pass started from.
+const Story = {
+  data: { slug: '', title: '' }, nodes: new Map(), outs: new Map(),
+  async load() {
+    const [ns, os] = await Promise.all([state.db.nodes.toArray(), state.db.options.toArray()]);
+    this.nodes = new Map(ns.map(n => [n.address, n]));
+    this.outs = new Map();
+    for (const o of os) { if (!this.outs.has(o.parent)) this.outs.set(o.parent, []); this.outs.get(o.parent).push(o.target); }
+    this.data = { slug: state.story.slug, title: state.story.title };
+  },
+  node(a) { return this.nodes.get(a) || null; },
+  targets(a) { return this.outs.get(a) || []; },
+  async write(list) {
+    const done = [], skipped = [];
+    for (const w of list) { const n = this.node(w.address); if (n) await backup(w.address, n.text, 'before write'); }
+    await state.db.transaction('rw', state.db.nodes, async () => {
+      for (const w of list) {
+        const n = await state.db.nodes.get(w.address);
+        if (!n || n.emptied || revHash(n.text) !== w.hash) { skipped.push(w.address); continue; }
+        const before = n.text;
+        n.text = w.text;
+        await state.db.nodes.put(n);
+        done.push({ address: w.address, before, after: w.text });
+      }
+    });
+    for (const d of done) { try { await statsRecordDiff(d.before, d.after); } catch (e) {} }
+    if (done.length) { try { await ldb().kv.put({ key: 'undo', value: { at: Date.now(), entries: done } }); } catch (e) {} }
+    await this.load();
+    return { done, skipped };
+  },
+  async undo() {
+    const rec = await ldb().kv.get('undo').catch(() => null);
+    const u = rec && rec.value;
+    if (!u || !u.entries) return null;
+    const back = [], kept = [];
+    await state.db.transaction('rw', state.db.nodes, async () => {
+      for (const e of u.entries) {
+        const n = await state.db.nodes.get(e.address);
+        if (n && !n.emptied && n.text === e.after) { n.text = e.before; await state.db.nodes.put(n); back.push(e); } else kept.push(e.address);
+      }
+    });
+    for (const e of back) { try { await statsRecordDiff(e.after, e.before); } catch (x) {} }
+    await ldb().kv.delete('undo').catch(() => {});
+    await this.load();
+    return { back: back.map(e => e.address), kept };
+  }
+};
+const isEmpty = n => !n || n.emptied || !String(n.text || '').trim();
+const addrSort = (a, b) => {
+  const pa = a.match(/\d+|[A-Z]+/g), pb = b.match(/\d+|[A-Z]+/g);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i], y = pb[i];
+    if (x === undefined) return -1; if (y === undefined) return 1;
+    if (x === y) continue;
+    if (/\d/.test(x) && /\d/.test(y)) return +x - +y;
+    return x.length - y.length || (x < y ? -1 : 1);
+  }
+  return 0;
+};
+
+/* ---------- a pass: one walk down the story, chunk by chunk ---------- */
+
+let P = null;          // the pass in progress
+const paraCache = new Map();
+function parasOf(i) {
+  const L = P.lane[i];
+  const k = L.a + '|' + L.hash;
+  if (!paraCache.has(k)) paraCache.set(k, paraRanges(L.base));
+  return paraCache.get(k);
+}
+function newPass(start) {
+  const n = Story.node(start);
+  P = { v: 1, slug: Story.data.slug, start, lane: [], forks: {}, chunks: [], edits: {}, idx: 0, end: null, t: Date.now() };
+  appendNode(start, n);
+  if (!P.chunks.length) advanceFrontier();
+}
+function appendNode(a, n) {
+  P.lane.push({ a, base: n.text, hash: revHash(n.text) });
+  backup(a, n.text, 'read');
+  const i = P.lane.length - 1;
+  const paras = parasOf(i);
+  if (paras.length) P.chunks.push({ n: i, p0: 0, p1: grab(n.text, paras, 0, prefs.floor) });
+}
+function chunkText(c) {
+  const L = P.lane[c.n], paras = parasOf(c.n);
+  return L.base.slice(paras[c.p0].s, paras[c.p1 - 1].e);
+}
+// Choices out of a node, walking through emptied ones like the reader does.
+function waysOut(a) {
+  const out = [], seen = new Set([a]);
+  const expand = t => {
+    if (seen.has(t)) return;
+    seen.add(t);
+    const n = Story.node(t);
+    if (!n) return;
+    if (isEmpty(n)) { Story.targets(t).forEach(expand); return; }
+    out.push(t);
+  };
+  Story.targets(a).forEach(expand);
+  return out;
+}
+// Grow the pass by one chunk past the frontier. May need a fork answer.
+async function advanceFrontier() {
+  const last = P.chunks[P.chunks.length - 1];
+  if (last) {
+    const paras = parasOf(last.n);
+    if (last.p1 < paras.length) {
+      P.chunks.push({ n: last.n, p0: last.p1, p1: grab(P.lane[last.n].base, paras, last.p1, prefs.floor) });
+      return true;
+    }
+  }
+  for (let guard = 0; guard < 500; guard++) {
+    const tail = P.lane[P.lane.length - 1].a;
+    const inLane = new Set(P.lane.map(l => l.a));
+    const ways = waysOut(tail);
+    const fresh = ways.filter(w => !inLane.has(w));
+    if (!ways.length) { P.end = { kind: 'end', at: tail }; return false; }
+    if (!fresh.length) { P.end = { kind: 'loop', at: tail, to: ways[0] }; return false; }
+    let pick = null;
+    if (fresh.length === 1 && ways.length === 1) pick = fresh[0];
+    else if (P.forks[tail] && fresh.includes(P.forks[tail])) pick = P.forks[tail];
+    else {
+      pick = await forkPicker(tail, ways, inLane);
+      if (!pick) { P.end = { kind: 'stop', at: tail }; return false; }
+      P.forks[tail] = pick;
+    }
+    const before = P.chunks.length;
+    appendNode(pick, Story.node(pick));
+    P.end = null;
+    if (P.chunks.length > before) return true;
+  }
+  P.end = { kind: 'end', at: P.lane[P.lane.length - 1].a };
+  return false;
+}
+function editOf(i) { return P.edits[i] || null; }
+function nodeEdits(n) {
+  const out = [];
+  P.chunks.forEach((c, i) => { const e = P.edits[i]; if (c.n === n && e) out.push({ p0: c.p0, p1: c.p1, t: e.t, cut: !!e.cut }); });
+  return out;
+}
+function nodeResult(n) {
+  const eds = nodeEdits(n);
+  return eds.length ? reassemble(P.lane[n].base, parasOf(n), eds) : P.lane[n].base;
+}
+const editedCount = () => Object.keys(P.edits).length;
+const touchedNodes = () => P.lane.map((l, i) => i).filter(i => nodeEdits(i).length && revNorm(nodeResult(i)) !== revNorm(P.lane[i].base));
+
+let dirty = false;
+let saveQ = Promise.resolve();
+function savePass() {
+  if (!P || !state.story) return;
+  const snap = JSON.parse(JSON.stringify(P));
+  dirty = false;
+  saveQ = saveQ.then(() => ldb().kv.put({ key: 'pass', value: snap })).catch(() => { dirty = true; toast('Could not keep the draft', { color: 'var(--danger)' }); });
+}
+async function loadPass() {
+  try {
+    const r = await ldb().kv.get('pass');
+    const o = r && r.value;
+    if (o && o.v === 1 && Array.isArray(o.lane) && Array.isArray(o.chunks) && o.slug === state.story.slug) return o;
+  } catch (e) {}
+  return null;
+}
+function dropPass() { P = null; paraCache.clear(); saveQ = saveQ.then(() => ldb().kv.delete('pass')).catch(() => {}); }
+
+/* ---------- layers (Quire): each one is a step back ---------- */
+
+const layers = [];
+let navQ = Promise.resolve();
+function nav(fn) { navQ = navQ.then(fn).catch(() => {}); }
+let ownPops = 0;
+function back(n) {
+  nav(() => new Promise(res => {
+    let fin = false, got = false;
+    const hit = () => { got = true; end(); };
+    const end = () => { if (fin) return; fin = true; removeEventListener('popstate', hit); if (!got) ownPops = Math.max(0, ownPops - 1); res(); };
+    ownPops++;
+    addEventListener('popstate', hit);
+    try { history.go(-n); } catch (e) { end(); }
+    setTimeout(end, 450);
+  }));
+}
+function pushLayer(l) { layers.push(l); const depth = layers.length; showHost(); nav(() => { try { history.pushState({ lathe: depth, addr: (typeof state !== 'undefined' && state.currentAddr) || null }, ''); } catch (e) {} }); }
+function closeLayer(l) { const i = layers.indexOf(l); if (i < 0) return; const gone = layers.splice(i); gone.reverse().forEach(x => x.close()); back(gone.length); maybeHideHost(); }
+// Called by the Den's popstate handler before its own logic. True = handled.
+function onPop(e) {
+  if (ownPops > 0) { ownPops--; return true; }
+  if (!layers.length) return false;
+  const depth = (e.state && e.state.lathe) || 0;
+  let did = false;
+  while (layers.length > depth) { layers.pop().close(); did = true; }
+  if (did) maybeHideHost();
+  return did;
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && layers.length && hostEl.style.display !== 'none') { e.preventDefault(); closeLayer(layers[layers.length - 1]); } });
+
+function openSheet(content, o) {
+  o = o || {};
+  const scrim = el('div', { class: 'scrim' + (o.light ? ' light' : '') });
+  const sheet = el('div', { class: 'sheet', role: 'dialog' }, content);
+  const layer = { kind: 'sheet', close() { if (this.closed) return; this.closed = true; scrim.classList.remove('in'); sheet.classList.remove('in'); setTimeout(() => { scrim.remove(); sheet.remove(); }, 330); if (o.onClose) o.onClose(); } };
+  const born = performance.now();
+  scrim.addEventListener('click', () => { if (performance.now() - born > 380) closeLayer(layer); });
+  showHost(); root.append(scrim, sheet);
+  pushLayer(layer);
+  requestAnimationFrame(() => { scrim.classList.add('in'); sheet.classList.add('in'); });
+  return layer;
+}
+function popup(title, body, buttons, o) {
+  o = o || {};
+  return new Promise(resolve => {
+    const scrim = el('div', { class: 'scrim' }), actions = el('div', { class: 'pop-actions' });
+    const box = el('div', { class: 'pop', role: 'dialog', style: o.accent ? { '--accent': o.accent } : null },
+      el('div', { class: 'pop-title' }, title), body != null ? el('div', { class: 'pop-body' }, body) : null, o.extra || null, actions);
+    const host = el('div', { class: 'pop-host' + (o.top ? ' top' : '') }, scrim, box);
+    // Taps inside a popup never steal focus from the editor, so the keyboard stays.
+    box.addEventListener('pointerdown', e => { const a = act(); if (a && a.tagName === 'TEXTAREA' && e.target.closest('button')) e.preventDefault(); });
+    const layer = { kind: 'pop', value: null, close() { if (this.closed) return; this.closed = true; scrim.classList.remove('in'); box.classList.remove('in'); setTimeout(() => host.remove(), 230); resolve(this.value); } };
+    layer.pick = v => { layer.value = v; closeLayer(layer); };
+    if (o.onLayer) o.onLayer(layer);
+    buttons.forEach(b => actions.append(el('button', { class: 'btn ' + (b.kind || 'ghost'), onclick: () => { haptic(8); layer.pick(typeof b.value === 'function' ? b.value() : b.value); } }, b.label)));
+    if (!buttons.length) actions.remove();
+    const born = performance.now();
+    scrim.addEventListener('click', () => { if (o.sticky) return; if (performance.now() - born > 380) closeLayer(layer); });
+    showHost(); root.append(host);
+    pushLayer(layer);
+    requestAnimationFrame(() => { scrim.classList.add('in'); box.classList.add('in'); });
+  });
+}
+let toastEl = null, toastT = 0;
+function toast(content, o) {
+  o = o || {};
+  if (toastEl) toastEl.remove();
+  clearTimeout(toastT);
+  const t = el('div', { class: 'toast', role: 'status', style: o.color ? { '--tc': o.color } : null }, content);
+  showHost(); root.append(t);
+  toastEl = t;
+  requestAnimationFrame(() => t.classList.add('in'));
+  toastT = setTimeout(() => { t.classList.remove('in'); setTimeout(() => { t.remove(); if (toastEl === t) toastEl = null; maybeHideHost(); }, 260); }, o.ms || 2600);
+}
+function vseg(opts, get, set) {
+  const box = el('div', { class: 'vseg' });
+  const mark = () => box.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', opts[i][0] === get()));
+  opts.forEach(([v, l]) => box.append(el('button', { type: 'button', onclick: () => { if (get() === v) return; haptic(6); set(v); mark(); } }, l)));
+  mark();
+  return box;
+}
+
+/* ---------- fork picker: Den's choice rows ---------- */
+
+function choiceRow(a, num, cur, onPick) {
+  const n = Story.node(a);
+  const prev = n ? plainText(n.text).trim() : '(nothing written here yet)';
+  return el('button', { class: 'choice' + (cur ? ' cur' : ''), onclick: () => { haptic(8); onPick(a); } },
+    el('div', { class: 'choice-num' }, String(num).padStart(2, '0')),
+    el('div', { class: 'choice-body' },
+      el('div', { class: 'choice-line1' }, el('span', { class: 'choice-rating ' + ((n && n.rating) || 'L') }, (n && n.rating) || 'L'), el('span', {}, a), n && n.subtitle ? el('span', {}, '\u00b7 ' + n.subtitle) : null, cur ? el('span', { style: 'color:var(--fox)' }, '\u00b7 current') : null),
+      el('div', { class: 'choice-preview' }, prev.slice(0, 220))));
+}
+function forkPicker(at, ways, inLane, current) {
+  let lay = null;
+  const list = el('div', { class: 'choices' }, ways.map((w, i) => {
+    const looped = inLane && inLane.has(w) && w !== current;
+    const row = choiceRow(w, i + 1, w === current, a => lay && lay.pick(a));
+    if (looped) { row.disabled = true; row.style.opacity = '.35'; }
+    return row;
+  }));
+  return popup(at + ' forks', ['Pick the way to keep reading. ', el('b', {}, 'The choices themselves stay as they are.')],
+    [{ label: current ? 'Keep the current way' : 'Stop the pass here', value: null }], { extra: list, top: true, onLayer: l => { lay = l; } });
+}
+
+/* ---------- the desk ---------- */
+
+const deskEl = $('#desk');
+const D = {
+  layer: null, quietT: 0, dir: 1, sliderVal: prefs.floor,
+  build() {
+    this.back = el('button', { class: 'dback', 'aria-label': 'Close, keep the draft', onclick: () => { haptic(6); if (this.layer) closeLayer(this.layer); } }, ico('back'));
+    this.name = el('div', { class: 'dt-name' }, 'Lathe');
+    this.sub = el('div', { class: 'dt-sub' });
+    const tools = el('div', { class: 'dtools' },
+      el('button', { class: 'top-btn icon', 'aria-label': 'Read it through', onclick: () => { haptic(6); this.wake(); openReader(); } }, ico('read')),
+      el('button', { class: 'top-btn icon', 'aria-label': 'Backups', onclick: () => { haptic(6); this.wake(); openBackups(); } }, ico('stack')),
+      el('button', { class: 'top-btn icon aa', 'aria-label': 'Text settings', onclick: () => { haptic(6); this.wake(); openLook(); } }, 'Aa'),
+      el('button', { class: 'top-btn go', onclick: () => { haptic(8); this.wake(); openFinish(); } }, 'Done'));
+
+    // chunk floor: drag needs a sideways start, a tap never jumps
+    this.valEl = el('div', { class: 'slide-val' });
+    this.fill = el('div', { class: 'slide-fill' });
+    this.knob = el('div', { class: 'slide-knob' });
+    const ticks = el('div', { class: 'slide-ticks' }, Array.from({ length: 9 }, () => el('i')));
+    this.slide = el('div', { class: 'slide', role: 'slider', 'aria-label': 'Chunk size', 'aria-valuemin': FLOOR_MIN, 'aria-valuemax': FLOOR_MAX }, el('div', { class: 'slide-track' }, this.fill), ticks, this.knob);
+    this.bindSlider();
+    const step = d => () => { haptic(5); this.setFloor(this.sliderVal + d * 10, true); };
+    const ctl = el('div', { class: 'ctl' },
+      el('span', { class: 'ctl-k' }, 'Chunk'),
+      el('div', { class: 'step' }, el('button', { type: 'button', 'aria-label': 'Smaller chunks', onclick: step(-1) }, ico('minus'))),
+      this.slide,
+      el('div', { class: 'step' }, el('button', { type: 'button', 'aria-label': 'Bigger chunks', onclick: step(1) }, ico('plus'))),
+      this.valEl);
+
+    this.prevB = el('button', { class: 'navb', 'aria-label': 'Previous chunk', onclick: () => this.go(-1) }, 'Prev');
+    this.nextB = el('button', { class: 'navb next', 'aria-label': 'Next chunk', onclick: () => this.go(1) }, 'Next');
+    // keyboard-up bar: only the four things that matter mid-edit
+    this.kPrev = el('button', { class: 'top-btn kgo', onclick: () => this.go(-1) }, 'Prev');
+    this.kNext = el('button', { class: 'top-btn kgo next', onclick: () => this.go(1) }, 'Next');
+    this.kPos = el('span', { class: 'kpos' });
+    this.kCopy = el('button', { class: 'top-btn kcopy', 'aria-label': 'Copy the original down', onclick: () => this.copyDown() }, ico('down'), 'Copy');
+    this.kbar = el('div', { class: 'kbar' },
+      el('button', { class: 'top-btn kx', 'aria-label': 'Close, keep the draft', onclick: () => { haptic(6); if (this.layer) closeLayer(this.layer); } }, ico('x')),
+      this.kPrev, this.kPos, this.kNext, this.kCopy,
+      el('button', { class: 'top-btn kdone', onclick: () => { haptic(8); this.ta.blur(); openFinish(); } }, 'Done'));
+    this.chips = el('div', { class: 'chips' });
+    const lane = el('div', { class: 'lane' }, this.prevB, this.chips, this.nextB);
+
+    const bar = el('header', { class: 'dbar' }, el('div', { class: 'dbar-row' }, this.back, el('div', { class: 'dmeta' }, this.name, this.sub), tools), ctl, lane);
+    bar.addEventListener('pointerdown', () => this.wake());
+
+    this.view = el('div', { class: 'view' });
+    this.src = el('div', { class: 'pane src' }, el('span', { class: 'pane-tag' }, 'Was'), this.view);
+    this.state = el('div', { class: 'state' });
+    this.copyB = el('button', { class: 'tb', onclick: () => this.copyDown() }, ico('down'), 'Copy down');
+    this.cutB = el('button', { class: 'tb', onclick: () => this.toggleCut() }, ico('cut'), 'Cut');
+    this.resetB = el('button', { class: 'tb icon', 'aria-label': 'Reset this chunk', onclick: () => this.reset() }, ico('reset'));
+    this.splitB = el('button', { class: 'tb icon', 'aria-label': 'Pane sizes', onclick: () => { haptic(5); prefs.split = (prefs.split + 1) % SPLITS.length; savePrefs(); applyLook(); } }, ico('split'));
+    const mid = el('div', { class: 'mid' }, this.state, this.copyB, this.cutB, this.resetB, this.splitB);
+    this.ta = el('textarea', { class: 'edit', 'aria-label': 'Your version of this chunk', autocapitalize: 'sentences', autocomplete: 'off', spellcheck: 'false', placeholder: 'Rewrite it here, or copy it down and fix it.\nLeave this empty and the chunk stays as it was.' });
+    this.dst = el('div', { class: 'pane dst' }, el('span', { class: 'pane-tag' }, 'Now'), this.ta);
+    deskEl.append(bar, this.kbar, el('div', { class: 'panes' }, this.src, mid, this.dst));
+
+    this.ta.addEventListener('input', () => this.input());
+    this.ta.addEventListener('focus', () => { clearTimeout(this.typT); deskEl.classList.add('typing'); this.fitSoon(); });
+    this.ta.addEventListener('blur', () => { clearTimeout(this.typT); this.typT = setTimeout(() => { if (act() !== this.ta) { deskEl.classList.remove('typing'); this.fit(); } }, 260); });
+    // Paging and chunk tools keep the keyboard up and the layout still.
+    [this.prevB, this.nextB, this.kPrev, this.kNext, this.kCopy, this.copyB, this.cutB, this.resetB, this.splitB].forEach(b => b.addEventListener('pointerdown', e => { if (act() === this.ta) e.preventDefault(); }));
+    this.ta.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); this.go(1); }
+      else if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); this.go(1); }
+      else if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); this.go(-1); }
+    });
+    this.setFloor(prefs.floor, false);
+  },
+  bindSlider() {
+    const s = this.slide;
+    let st = null;
+    const valAt = x => { const r = s.getBoundingClientRect(); const f = Math.max(0, Math.min(1, (x - r.left) / r.width)); return Math.round((FLOOR_MIN + f * (FLOOR_MAX - FLOOR_MIN)) / 10) * 10; };
+    s.addEventListener('pointerdown', e => { st = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false }; });
+    s.addEventListener('pointermove', e => {
+      if (!st || e.pointerId !== st.id) return;
+      const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.drag) {
+        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { st = null; return; }
+        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { st.drag = true; try { s.setPointerCapture(e.pointerId); } catch (_) {} s.classList.add('drag'); }
+        else return;
+      }
+      const v = valAt(e.clientX);
+      if (v !== this.sliderVal) { haptic(3); this.setFloor(v, false); }
+    });
+    const end = e => { if (!st || (e && e.pointerId !== st.id)) return; const was = st.drag; st = null; s.classList.remove('drag'); if (was) this.setFloor(this.sliderVal, true); };
+    s.addEventListener('pointerup', end);
+    s.addEventListener('pointercancel', end);
+    s.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); this.setFloor(this.sliderVal + 10, true); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); this.setFloor(this.sliderVal - 10, true); }
+    });
+    s.tabIndex = 0;
+  },
+  // Paint while dragging; commit on release.
+  setFloor(v, commit) {
+    v = Math.max(FLOOR_MIN, Math.min(FLOOR_MAX, Math.round(v / 10) * 10));
+    this.sliderVal = v;
+    const f = (v - FLOOR_MIN) / (FLOOR_MAX - FLOOR_MIN);
+    this.fill.style.width = (f * 100) + '%';
+    this.knob.style.left = (f * 100) + '%';
+    this.slide.setAttribute('aria-valuenow', v);
+    this.valEl.replaceChildren('\u2265 ' + v, el('i', {}, ' w'));
+    if (!commit || v === prefs.floor) return;
+    prefs.floor = v; savePrefs();
+    if (!P) return;
+    // Re-cut the chunk in view only when nothing hangs off it.
+    const c = P.chunks[P.idx];
+    if (c && P.idx === P.chunks.length - 1 && !editOf(P.idx)) {
+      c.p1 = grab(P.lane[c.n].base, parasOf(c.n), c.p0, v);
+      dirty = true;
+      this.render(0);
+    } else toast('Chunks from here on use \u2265 ' + v + ' words');
+  },
+  /* Keep the whole desk above the keyboard. Where the browser reports the
+     keyboard (visual viewport shrinks), follow it exactly. Where it can't
+     (inside a frame), assume the keyboard takes the lower half. */
+  full: 0,
+  fit() {
+    const vv = window.visualViewport, st = deskEl.style;
+    const typing = deskEl.classList.contains('typing');
+    const h = vv ? vv.height : innerHeight;
+    const clear = () => { st.height = ''; st.top = ''; st.bottom = ''; };
+    if (!typing) { this.full = Math.max(innerHeight, h); clear(); return; }
+    if (!this.full) this.full = Math.max(innerHeight, h);
+    // The page itself shrank for the keyboard: a plain fixed inset already fits.
+    if (innerHeight < this.full * 0.85) { clear(); return; }
+    const known = h < this.full * 0.85;
+    st.top = (known && vv ? vv.offsetTop : 0) + 'px';
+    st.bottom = 'auto';
+    st.height = Math.round(known ? h : this.full * 0.52) + 'px';
+  },
+  fitSoon() { this.fit(); [90, 260, 520, 900].forEach(t => setTimeout(() => this.fit(), t)); },
+  open() {
+    if (!this.ta) this.build();
+    hostEl.style.background = '#000';
+    deskEl.hidden = false;
+    const anim = !reduced();
+    if (anim) { deskEl.style.clipPath = 'inset(40% 0 40% 0)'; deskEl.getBoundingClientRect(); requestAnimationFrame(() => { deskEl.style.clipPath = 'inset(0px)'; }); }
+    const layer = this.layer = { kind: 'desk', close: () => this.close(layer) };
+    pushLayer(layer);
+    setTimeout(() => { if (this.layer === layer) { deskEl.style.clipPath = ''; } }, anim ? 440 : 0);
+    this.renderChips(true);
+    this.render(0);
+  },
+  close(layer) {
+    if (this.layer !== layer) return;
+    this.layer = null;
+    this.commitInput();
+    if (P) savePass();
+    this.ta.blur();
+    root.querySelectorAll('.over').forEach(o => o.remove());
+    const done = () => { if (this.layer) return; hostEl.style.background = ''; deskEl.hidden = true; deskEl.style.clipPath = ''; deskEl.style.height = ''; deskEl.style.top = ''; deskEl.style.bottom = ''; maybeHideHost(); if (state.story && typeof renderMain === 'function') renderMain(); };
+    if (reduced()) { done(); return; }
+    deskEl.style.clipPath = 'inset(0px)'; deskEl.getBoundingClientRect();
+    requestAnimationFrame(() => { deskEl.style.clipPath = 'inset(40% 0 40% 0)'; });
+    setTimeout(done, 420);
+  },
+  hush() { deskEl.classList.add('quiet'); clearTimeout(this.quietT); this.quietT = setTimeout(() => deskEl.classList.remove('quiet'), 4200); },
+  wake() { clearTimeout(this.quietT); deskEl.classList.remove('quiet'); },
+
+  commitInput() {
+    if (!P || P.idx >= P.chunks.length || this.ta.disabled) return;
+    const i = P.idx, raw = this.ta.value;
+    const t = cleanEdit(raw);
+    const e = editOf(i);
+    if (e && e.cut) return;
+    if (!t.trim() || revNorm(t) === revNorm(chunkText(P.chunks[i]))) { if (e) { delete P.edits[i]; dirty = true; } return; }
+    if (!e || e.t !== t) { P.edits[i] = { t }; dirty = true; }
+  },
+  input() {
+    this.commitInput();
+    this.paintState();
+    this.hush();
+  },
+  async go(d) {
+    if (!P || this.busy) return;
+    this.busy = true;
+    try {
+      this.commitInput();
+      if (d < 0) {
+        if (P.idx > 0) { P.idx--; this.dir = -1; }
+      } else if (P.idx < P.chunks.length - 1) {
+        P.idx++; this.dir = 1;
+      } else if (P.idx === P.chunks.length - 1) {
+        const before = P.chunks.length;
+        const grew = await advanceFrontier();
+        if (grew) { P.idx = P.chunks.length - 1; this.dir = 1; if (P.chunks[P.idx].n !== P.chunks[before - 1].n) haptic(14); }
+        else P.idx = P.chunks.length;
+      }
+      dirty = true;
+      savePass();
+      haptic(5);
+      this.renderChips();
+      this.render(this.dir);
+    } finally { this.busy = false; }
+  },
+  jumpTo(i) {
+    if (!P || i < 0 || i > P.chunks.length) return;
+    this.commitInput();
+    this.dir = i < P.idx ? -1 : 1;
+    P.idx = i; dirty = true;
+    this.renderChips();
+    this.render(this.dir);
+  },
+  render(dir) {
+    const atEnd = P.idx >= P.chunks.length;
+    const c = P.chunks[P.idx];
+    this.view.classList.toggle('back', dir < 0);
+    this.view.classList.remove('cut');
+    this.dst.querySelectorAll('.seam-mini').forEach(x => x.remove());
+    const kids = [];
+    if (atEnd) {
+      this.view.replaceChildren(this.endCard());
+      this.ta.value = ''; this.ta.disabled = true;
+      [this.copyB, this.cutB, this.resetB].forEach(b => { b.disabled = true; });
+    } else {
+      const L = P.lane[c.n];
+      const firstOfNode = c.p0 === 0;
+      if (firstOfNode) {
+        const via = Object.keys(P.forks).find(k => P.forks[k] === L.a);
+        const n = Story.node(L.a);
+        kids.push(el('div', { class: 'seam' }, L.a, el('i', {}, (n && n.subtitle ? n.subtitle + ' \u00b7 ' : '') + (c.n === 0 ? 'start' : via ? 'via the fork at ' + via : 'new node'))));
+        if (c.n > 0) this.dst.prepend(el('div', { class: 'seam-mini' }));
+      }
+      kids.push(el('div', { class: 'chunk-text' }, markup(chunkText(c))));
+      const ahead = this.aheadLine(c);
+      if (ahead) kids.push(ahead);
+      this.view.replaceChildren(...kids);
+      this.view.scrollTop = 0;
+      const e = editOf(P.idx);
+      this.ta.disabled = !!(e && e.cut);
+      this.ta.value = e && !e.cut ? e.t : '';
+      this.view.classList.toggle('cut', !!(e && e.cut));
+      [this.copyB, this.cutB, this.resetB].forEach(b => { b.disabled = false; });
+      this.ta.scrollTop = 0;
+    }
+    this.armed = null;
+    this.resetB.classList.remove('arm'); this.copyB.classList.remove('arm');
+    this.prevB.disabled = P.idx === 0;
+    this.nextB.disabled = atEnd;
+    this.paintState();
+    this.paintChips();
+  },
+  aheadLine(c) {
+    const paras = parasOf(c.n);
+    if (c.p1 < paras.length) return null;
+    const L = P.lane[c.n];
+    const nextLane = P.lane[c.n + 1];
+    const ways = waysOut(L.a);
+    if (!ways.length) return el('div', { class: 'ahead' }, 'end of the line after this');
+    if (ways.length === 1 && !P.forks[L.a]) return el('div', { class: 'ahead' }, 'next ', el('b', {}, nextLane ? nextLane.a : ways[0]));
+    const kids = [ways.length + ' ways out \u00b7 ', nextLane ? el('b', {}, 'going to ' + nextLane.a) : 'you pick next'];
+    if (nextLane) kids.push(el('button', { onclick: () => changeWay(c.n) }, 'Change'));
+    return el('div', { class: 'ahead' }, kids);
+  },
+  endCard() {
+    const e = P.end || { kind: 'end', at: P.lane[P.lane.length - 1].a };
+    const t = touchedNodes().length;
+    const msg = {
+      end: ['End of the line', [el('b', {}, e.at), ' has no way forward.']],
+      loop: ['Loops back', ['The way out of ', el('b', {}, e.at), ' leads to ', el('b', {}, e.to || ''), ', already in this pass.']],
+      stop: ['Stopped at a fork', ['You chose to stop at ', el('b', {}, e.at), '.']]
+    }[e.kind] || ['End', ''];
+    const kids = [el('div', { class: 'ek' }, msg[0]), el('div', { class: 'et' }, msg[1], el('br'), fmtN(P.chunks.length) + ' chunks \u00b7 ' + fmtN(P.lane.length) + ' nodes \u00b7 ' + (t ? t + ' with changes' : 'nothing changed'))];
+    const btns = el('div', { class: 'eb' },
+      el('button', { class: 'btn primary', onclick: () => openFinish() }, 'Review and write'),
+      el('button', { class: 'btn', onclick: () => openReader() }, 'Read it through'));
+    if (e.kind === 'stop') btns.append(el('button', { class: 'btn ghost', onclick: async () => { P.end = null; P.idx = P.chunks.length - 1; await this.go(1); } }, 'Pick a way after all'));
+    kids.push(btns);
+    return el('div', { class: 'endcard chunk-text' }, kids);
+  },
+  paintState() {
+    if (!P) return;
+    const i = P.idx, e = editOf(i);
+    const c = P.chunks[i];
+    const tc = touchedNodes().length;
+    this.sub.replaceChildren(
+      c ? P.lane[c.n].a + ' \u00b7 ' : '',
+      'chunk ' + Math.min(i + 1, P.chunks.length) + '/' + P.chunks.length + (P.end ? '' : '+'),
+      ' \u00b7 ', el('b', {}, fmtN(editedCount())), ' edited',
+      tc ? ' in ' + tc + (tc === 1 ? ' node' : ' nodes') : '');
+    this.kPos.textContent = Math.min(i + 1, P.chunks.length) + '/' + P.chunks.length;
+    this.kPrev.disabled = i === 0;
+    this.kNext.disabled = !c;
+    this.kCopy.disabled = !c || !!(e && e.cut);
+    if (!c) { this.state.replaceChildren('end of the pass'); this.cutB.classList.remove('on'); this.paintChips(); return; }
+    const wasW = countWords(chunkText(c));
+    if (e && e.cut) this.state.replaceChildren(el('span', { class: 'r' }, 'cut'), ' \u00b7 ' + wasW + ' w go');
+    else if (e) {
+      const ops = revDiff(revNorm(chunkText(c)), revNorm(e.t));
+      this.state.replaceChildren(el('b', {}, 'edited'), ' +' + diffWords(ops, '+') + ' \u2212' + diffWords(ops, '-'));
+    } else this.state.replaceChildren('untouched \u00b7 ' + wasW + ' w');
+    this.cutB.classList.toggle('on', !!(e && e.cut));
+    this.paintChips();
+  },
+  renderChips(first) {
+    const have = this.chips.children.length;
+    if (first) this.chips.replaceChildren();
+    const start = first ? 0 : have;
+    for (let i = start; i < P.lane.length; i++) {
+      const L = P.lane[i];
+      const chip = el('button', { class: 'chip' + (first ? '' : ' in'), onclick: () => { haptic(5); const k = P.chunks.findIndex(c => c.n === i); if (k >= 0) this.jumpTo(k); } }, L.a, P.forks[L.a] ? el('span', { class: 'fk' }, '\u2442') : null);
+      this.chips.append(chip);
+    }
+    while (this.chips.children.length > P.lane.length) this.chips.lastChild.remove();
+  },
+  paintChips() {
+    const cur = P.chunks[P.idx] ? P.chunks[P.idx].n : P.lane.length - 1;
+    const touched = new Set(touchedNodes());
+    [...this.chips.children].forEach((ch, i) => {
+      ch.classList.toggle('on', i === cur);
+      ch.classList.toggle('seen', i <= cur);
+      ch.classList.toggle('ed', touched.has(i));
+      const fk = ch.querySelector('.fk');
+      if (P.forks[P.lane[i].a] && !fk) ch.append(el('span', { class: 'fk' }, '\u2442'));
+    });
+    const on = this.chips.children[cur];
+    if (on) {
+      const r = on.offsetLeft - this.chips.clientWidth / 2 + on.offsetWidth / 2;
+      this.chips.scrollTo({ left: r, behavior: reduced() ? 'auto' : 'smooth' });
+    }
+  },
+  copyDown() {
+    if (!P || P.idx >= P.chunks.length) return;
+    const e = editOf(P.idx);
+    if (e && e.cut) return;
+    const orig = chunkText(P.chunks[P.idx]);
+    if (this.ta.value.trim() && this.ta.value !== orig && this.armed !== 'copy') {
+      this.armed = 'copy'; this.copyB.classList.add('arm'); this.copyB.lastChild.textContent = 'Replace?';
+      this.kCopy.classList.add('arm'); this.kCopy.lastChild.textContent = 'Sure?';
+      clearTimeout(this.armT); this.armT = setTimeout(() => { this.armed = null; this.copyB.classList.remove('arm'); this.copyB.lastChild.textContent = 'Copy down'; this.kCopy.classList.remove('arm'); this.kCopy.lastChild.textContent = 'Copy'; }, 2400);
+      return;
+    }
+    this.armed = null; this.copyB.classList.remove('arm'); this.copyB.lastChild.textContent = 'Copy down';
+    this.kCopy.classList.remove('arm'); this.kCopy.lastChild.textContent = 'Copy';
+    haptic(8);
+    this.ta.value = orig;
+    this.commitInput();
+    this.paintState();
+    try { this.ta.focus({ preventScroll: true }); this.ta.setSelectionRange(0, 0); this.ta.scrollTop = 0; } catch (_) {}
+  },
+  toggleCut() {
+    if (!P || P.idx >= P.chunks.length) return;
+    const i = P.idx, e = editOf(i);
+    haptic(10);
+    if (e && e.cut) { delete P.edits[i]; if (e.was) P.edits[i] = { t: e.was }; }
+    else P.edits[i] = { cut: true, was: e && e.t ? e.t : undefined };
+    dirty = true;
+    this.render(0);
+  },
+  reset() {
+    if (!P || P.idx >= P.chunks.length || !editOf(P.idx)) { this.ta.value = ''; return; }
+    if (this.armed !== 'reset') {
+      this.armed = 'reset'; this.resetB.classList.add('arm');
+      clearTimeout(this.armT); this.armT = setTimeout(() => { this.armed = null; this.resetB.classList.remove('arm'); }, 2400);
+      toast('Tap again to put this chunk back as it was');
+      return;
+    }
+    haptic(12);
+    delete P.edits[P.idx]; dirty = true;
+    this.render(0);
+  }
+};
+
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  try { const ta = el('textarea', { style: 'position:fixed;opacity:0;top:0;left:0' }); ta.value = t; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
+}
+
+function markup(text) {
+  const frag = document.createDocumentFragment();
+  const re = /\(\([^)]*\)\)|\[\[[^\]]*\]\]|\{\{[^}]*\}\}|\[IMG:[^\]]*\]/g;
+  let pos = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > pos) frag.append(text.slice(pos, m.index));
+    frag.append(el('span', { class: 'tk' }, m[0]));
+    pos = m.index + m[0].length;
+  }
+  if (pos < text.length) frag.append(text.slice(pos));
+  return frag;
+}
+
+async function changeWay(n) {
+  const L = P.lane[n];
+  const ways = waysOut(L.a);
+  const cur = P.lane[n + 1] ? P.lane[n + 1].a : null;
+  const inLane = new Set(P.lane.slice(0, n + 1).map(l => l.a));
+  const pick = await forkPicker(L.a, ways, inLane, cur);
+  if (!pick || pick === cur) return;
+  const firstDropped = P.chunks.findIndex(c => c.n > n);
+  const lost = new Set();
+  Object.keys(P.edits).forEach(k => { if (+k >= firstDropped && firstDropped >= 0) lost.add(P.lane[P.chunks[+k].n].a); });
+  if (lost.size) {
+    const ok = await popup('Drop edits?', ['Going to ', el('b', {}, pick), ' leaves the current way behind, and your edits in ', el('b', {}, [...lost].join(', ')), ' with it.'],
+      [{ label: 'Take ' + pick, kind: 'danger', value: true }, { label: 'Keep going to ' + cur, value: false }]);
+    if (!ok) return;
+  }
+  D.commitInput();
+  if (firstDropped >= 0) {
+    Object.keys(P.edits).forEach(k => { if (+k >= firstDropped) delete P.edits[k]; });
+    P.chunks.length = firstDropped;
+  }
+  P.lane.slice(n + 1).forEach(l => { delete P.forks[l.a]; });
+  P.lane.length = n + 1;
+  P.forks[L.a] = pick;
+  P.end = null;
+  appendNode(pick, Story.node(pick));
+  if (!P.chunks.some(c => c.n > n)) { P.idx = P.chunks.length - 1; await advanceFrontier(); }
+  const k = P.chunks.findIndex(c => c.n > n);
+  P.idx = k >= 0 ? k : P.chunks.length;
+  dirty = true; savePass();
+  D.renderChips(true);
+  D.render(1);
+  toast('Now going ' + L.a + ' \u2192 ' + pick);
+}
+
+/* ---------- read it through: one unbroken page ---------- */
+
+function overlay(title, sub, extraBtns) {
+  const o = el('div', { class: 'over' });
+  const closeB = el('button', { class: 'dback', 'aria-label': 'Close' }, ico('x'));
+  o.append(el('div', { class: 'over-head' }, closeB, el('div', { class: 'dmeta' }, el('div', { class: 'dt-name' }, title), el('div', { class: 'dt-sub' }, sub)), extraBtns || null));
+  root.append(o);
+  requestAnimationFrame(() => o.classList.add('in'));
+  const layer = { kind: 'over', close() { if (this.closed) return; this.closed = true; o.classList.remove('in'); setTimeout(() => o.remove(), 400); } };
+  closeB.addEventListener('click', () => { haptic(6); closeLayer(layer); });
+  pushLayer(layer);
+  return { o, layer };
+}
+function openReader() {
+  D.commitInput();
+  const marksB = el('button', { class: 'top-btn' + (prefs.marks ? ' go' : ''), onclick: () => { prefs.marks = !prefs.marks; savePrefs(); marksB.classList.toggle('go', prefs.marks); body.classList.toggle('marks', prefs.marks); haptic(5); } }, 'Marks');
+  const words = P.lane.reduce((s, l, i) => s + countWords(nodeResult(i)), 0);
+  const { o, layer } = overlay('Read it through', P.lane[0].a + ' \u2192 ' + P.lane[P.lane.length - 1].a + ' \u00b7 ' + fmtN(words) + ' words, no seams', marksB);
+  const body = el('div', { class: 'reader' + (prefs.marks ? ' marks' : '') });
+  const flow = el('div', { class: 'flow' });
+  const paraEls = text => text.split(/\n(?:[ \t]*\n)+/).filter(x => x.trim()).map(x => el('p', {}, x));
+  const curN = P.chunks[P.idx] ? P.chunks[P.idx].n : P.lane.length;
+  let here = null;
+  P.lane.forEach((L, n) => {
+    flow.append(el('div', { class: 'seam-r' }, L.a));
+    const paras = parasOf(n);
+    let reached = 0;
+    P.chunks.forEach((c, i) => {
+      if (c.n !== n) return;
+      reached = c.p1;
+      const e = editOf(i);
+      if (e && e.cut) { flow.append(el('div', { class: 'cutnote' }, '\u2702 cut ' + countWords(chunkText(c)) + ' words')); return; }
+      const blk = el('div', { class: 'blk' + (e ? ' ed' : '') + (i === P.idx ? ' here' : '') }, paraEls(e ? e.t : chunkText(c)));
+      blk.addEventListener('click', () => { if (getSelection().toString()) return; haptic(6); closeLayer(layer); D.jumpTo(i); });
+      if (i === P.idx) here = blk;
+      flow.append(blk);
+    });
+    if (reached < paras.length) {
+      const rest = L.base.slice(paras[reached].s);
+      flow.append(el('div', { class: 'later' }, paraEls(rest)));
+    }
+  });
+  flow.append(el('div', { class: 'tail' }, P.end ? 'end of the pass' : 'the pass goes on from here'));
+  body.append(flow);
+  o.append(body);
+  if (here && curN > 0) setTimeout(() => here.scrollIntoView({ block: 'start' }), 60);
+}
+
+/* ---------- done: review and write back ---------- */
+
+function openFinish() {
+  D.commitInput();
+  savePass();
+  const rows = P.lane.map((L, n) => {
+    const after = nodeResult(n);
+    const changed = revNorm(after) !== revNorm(L.base);
+    const live = Story.node(L.a);
+    const drift = !live || live.emptied || revHash(live.text) !== L.hash;
+    const r = { n, a: L.a, after, status: !changed ? 'same' : drift ? 'conflict' : 'write' };
+    r.tick = r.status === 'write';
+    if (changed) { r.ops = revDiff(revNorm(L.base), revNorm(after)); r.add = diffWords(r.ops, '+'); r.del = diffWords(r.ops, '-'); }
+    return r;
+  });
+  const writeB = el('button', { class: 'btn primary' });
+  const sum = el('div', { class: 'fin-sum' });
+  const paint = () => {
+    const n = rows.filter(r => r.tick).length;
+    writeB.textContent = n ? 'Write ' + n + (n === 1 ? ' node' : ' nodes') : 'Nothing to write';
+    writeB.disabled = !n;
+    const c = k => rows.filter(r => r.status === k).length;
+    sum.replaceChildren(...[
+      el('span', { class: 'w' }, el('b', {}, String(c('write'))), ' changed'),
+      c('conflict') ? el('span', { class: 'c' }, el('b', {}, String(c('conflict'))), ' changed under you') : null,
+      el('span', {}, el('b', {}, String(c('same'))), ' left alone')].filter(Boolean));
+  };
+  const list = el('div', { class: 'fin-list' }, rows.map(r => {
+    const can = r.status === 'write';
+    const wrap = el('div', { class: 'frow ' + r.status + (r.tick ? ' on' : '') });
+    const check = el('span', { class: 'fcheck' + (can ? '' : ' none') }, el('i', {}, ico('check')));
+    const label = { write: 'rewritten', conflict: 'changed in the story since you started', same: P.chunks.some(c => c.n === r.n) ? 'untouched, stays as is' : 'not reached' }[r.status];
+    const head = el('button', { class: 'frow-head' }, check, el('span', { class: 'f-addr' }, r.a), el('span', { class: 'f-st' }, label),
+      r.ops ? el('span', { class: 'f-delta' }, el('span', { class: 'a' }, '+' + r.add), ' \u2212' + r.del) : null,
+      r.ops ? el('span', { class: 'f-chev' }, ico('chev')) : null);
+    wrap.append(head);
+    let box = null;
+    head.addEventListener('click', () => {
+      if (!r.ops) return;
+      if (box) { box.remove(); box = null; wrap.classList.remove('open'); return; }
+      box = renderDiff(r.ops);
+      if (r.status === 'conflict') box.append(el('div', { style: { marginTop: '10px', display: 'flex', justifyContent: 'flex-end' } },
+        el('button', { class: 'tb', onclick: async ev => { ev.stopPropagation(); const ok = await copyText(r.after); toast(ok ? 'Your version of ' + r.a + ' is on the clipboard' : 'Clipboard said no'); } }, 'Copy my version')));
+      wrap.append(box); wrap.classList.add('open');
+    });
+    check.addEventListener('click', e => { e.stopPropagation(); if (!can) return; r.tick = !r.tick; wrap.classList.toggle('on', r.tick); haptic(6); paint(); });
+    return wrap;
+  }));
+  const { o, layer } = overlay('Done', 'Review, then write. Only text moves.');
+  const conflicts = rows.filter(r => r.status === 'conflict').map(r => r.a);
+  const discardB = el('button', { class: 'btn ghost', style: { color: 'var(--danger)' } }, 'Throw this pass away');
+  const keepB = el('button', { class: 'btn ghost' }, 'Keep going');
+  o.append(sum, list, el('div', { class: 'fin-foot' },
+    el('div', { class: 'fin-note' }, 'Ticked nodes get their text replaced. Addresses, choices, ratings, subtitles and untouched nodes stay exactly as they are.',
+      conflicts.length ? [el('br'), el('span', { style: { color: 'var(--amber)' } }, conflicts.join(' ') + ' changed in the story after this pass started, so it can\u2019t be written over. Open it and copy your version first if you want it.')] : null),
+    el('div', { class: 'fin-btns' }, keepB, writeB), discardB));
+  paint();
+  keepB.addEventListener('click', () => closeLayer(layer));
+  discardB.addEventListener('click', async () => {
+    const ok = await popup('Throw the pass away?', [fmtN(editedCount()) + ' edited chunks go. The story itself is not touched.'], [{ label: 'Throw it away', kind: 'danger', value: true }, { label: 'Keep it', value: false }]);
+    if (!ok) return;
+    dropPass();
+    closeLayer(D.layer);
+    toast('Pass thrown away');
+  });
+  writeB.addEventListener('click', async () => {
+    const picks = rows.filter(r => r.tick).map(r => ({ address: r.a, hash: P.lane[r.n].hash, text: r.after }));
+    writeB.disabled = true;
+    let res;
+    try { res = await Story.write(picks); }
+    catch (e) { writeB.disabled = false; toast('Nothing written, the save failed', { color: 'var(--danger)' }); return; }
+    dropPass();
+    closeLayer(D.layer);
+    haptic(18);
+    const msg = [el('b', {}, res.done.map(d => d.address).join(' ') || 'Nothing'), res.done.length ? ' rewritten.' : ' written.'];
+    if (res.skipped.length) msg.push(el('br'), el('br'), 'Changed under you, left alone: ' + res.skipped.join(' '));
+    const undo = await popup('Written', msg, res.done.length ? [{ label: 'Done', kind: 'primary', value: false }, { label: 'Undo', value: true }] : [{ label: 'Done', kind: 'primary', value: false }]);
+    if (undo) { const u = await Story.undo(); if (u) toast(u.back.length + ' restored' + (u.kept.length ? ', ' + u.kept.length + ' changed since, kept' : '')); if (typeof renderMain === 'function') renderMain(); }
+  });
+}
+
+/* ---------- Aa ---------- */
+
+function openLook() {
+  const set = (k, v) => { prefs[k] = v; savePrefs(); applyLook(); };
+  const sizeV = el('b', {}, String(prefs.size));
+  const bump = d => { const n = Math.max(13, Math.min(26, prefs.size + d)); if (n === prefs.size) return; haptic(5); set('size', n); sizeV.textContent = String(n); };
+  openSheet([
+    el('div', { class: 'label' }, 'Text'),
+    el('div', { class: 'rows' },
+      el('div', { class: 'row' }, el('span', { class: 'row-main' }, el('div', { class: 'row-title' }, 'Face')), vseg(Object.entries(FONTS).map(([k, f]) => [k, f[0]]), () => prefs.font, v => set('font', v))),
+      el('div', { class: 'row' }, el('span', { class: 'row-main' }, el('div', { class: 'row-title' }, 'Size'), el('div', { class: 'row-sub' }, 'both panes')),
+        el('div', { class: 'step' }, el('button', { type: 'button', 'aria-label': 'Smaller', onclick: () => bump(-1) }, ico('minus')), sizeV, el('button', { type: 'button', 'aria-label': 'Larger', onclick: () => bump(1) }, ico('plus')))),
+      el('div', { class: 'row' }, el('span', { class: 'row-main' }, el('div', { class: 'row-title' }, 'Ink'), el('div', { class: 'row-sub' }, 'text brightness on black')), vseg(Object.entries(INKS).map(([k, x]) => [k, x[0]]), () => prefs.ink, v => set('ink', v))))
+  ], { light: true });
+}
+
+const fmtAgo = ms => {
+  const s = (Date.now() - ms) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  const d = new Date(ms);
+  return d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+};
+
+/* ---------- backups: every node Lathe ever touched, newest first ---------- */
+
+async function openBackups() {
+  if (D.ta) D.commitInput();
+  let rows = [];
+  try { rows = await ldb().backups.toArray(); } catch (e) {}
+  const by = new Map();
+  for (const r of rows) { if (!by.has(r.address)) by.set(r.address, []); by.get(r.address).push(r); }
+  const groups = [...by.entries()].map(([a, v]) => ({ a, vers: v.sort((x, y) => y.saved - x.saved), last: Math.max(...v.map(x => x.seen || x.saved)) }))
+    .sort((x, y) => y.last - x.last);
+  const { o } = overlay('Backups', groups.length ? groups.length + (groups.length === 1 ? ' node' : ' nodes') + ' \u00b7 most recently touched first' : 'nothing kept yet');
+  const list = el('div', { class: 'bk-list' });
+  if (!groups.length) list.append(el('div', { class: 'bk-empty' }, 'Every node a pass reads gets copied here first, up to ' + BACKUP_KEEP + ' versions each.'));
+  for (const g of groups) {
+    const live = Story.node(g.a);
+    const wrap = el('div', { class: 'bk-node' });
+    const head = el('button', { class: 'bk-head' },
+      el('span', { class: 'bk-addr' }, g.a),
+      el('span', { class: 'bk-meta' }, 'touched ' + fmtAgo(g.last) + ' \u00b7 ', el('b', {}, g.vers.length + (g.vers.length === 1 ? ' version' : ' versions')), ' \u00b7 ' + fmtN(g.vers[0].words || 0) + ' w'),
+      el('span', { class: 'f-chev' }, ico('chev')));
+    let box = null;
+    head.addEventListener('click', () => {
+      haptic(6);
+      if (box) { box.remove(); box = null; wrap.classList.remove('open'); return; }
+      box = el('div', { class: 'bk-vers' }, g.vers.map(v => {
+        const same = live && !live.emptied && live.text === v.text;
+        const text = el('div', { class: 'bk-text' }, v.text);
+        text.addEventListener('click', () => text.classList.add('full'));
+        return el('div', { class: 'bk-ver' },
+          el('div', { class: 'bk-vh' },
+            el('span', { class: 't' }, fmtAgo(v.saved) + ' \u00b7 ' + fmtN(v.words || 0) + ' w \u00b7 ', el('span', { class: same ? 'now' : 'diff-now' }, same ? 'same as now' : 'differs from now')),
+            el('button', { class: 'tb', onclick: async e => { e.stopPropagation(); const ok = await copyText(v.text); haptic(10); toast(ok ? g.a + ' copied, ' + fmtAgo(v.saved) + ' version' : 'Clipboard said no, select the text instead'); if (!ok) text.classList.add('full'); } }, 'Copy')),
+          text);
+      }));
+      wrap.append(box);
+      wrap.classList.add('open');
+    });
+    wrap.append(head);
+    list.append(wrap);
+  }
+  o.append(list);
+}
+
+/* ---------- entry points for the Den ---------- */
+
+const ANDROID = /Android/i.test(navigator.userAgent) || !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android');
+let opening = false;
+async function openAt(addr) {
+  if (!ANDROID || opening || D.layer || !state.story || !state.db || !addr) return;
+  opening = true;
+  try {
+    await Story.load();
+    const n = Story.node(addr);
+    if (isEmpty(n)) { toast('Nothing written at ' + addr + ' to work on'); return; }
+    const saved = await loadPass();
+    let resume = false;
+    if (saved) {
+      const eds = Object.keys(saved.edits || {}).length;
+      if (eds) {
+        const pick = await popup('Pass in progress', ['A pass from ', el('b', {}, saved.start), ' has ' + eds + (eds === 1 ? ' edited chunk' : ' edited chunks') + ' waiting.'],
+          [{ label: 'Resume it', kind: 'primary', value: 'resume' }, { label: 'Start fresh at ' + addr, kind: 'danger', value: 'fresh' }, { label: 'Cancel', value: null }]);
+        if (!pick) return;
+        resume = pick === 'resume';
+      } else resume = saved.start === addr;
+    }
+    if (resume) { P = saved; paraCache.clear(); }
+    else { dropPass(); newPass(addr); }
+    savePass();
+    for (const L of P.lane) { const live = Story.node(L.a); if (live) backup(L.a, live.text, 'open'); }
+    D.open();
+  } finally { opening = false; }
+}
+async function openBackupsOnly() {
+  if (!ANDROID || !state.story || !state.db) return;
+  await Story.load();
+  showHost();
+  openBackups();
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', () => D.layer && D.fit()); visualViewport.addEventListener('scroll', () => D.layer && D.fit()); }
+addEventListener('resize', () => D.layer && D.fit());
+addEventListener('pagehide', () => { if (P && dirty) savePass(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && P && dirty) savePass(); });
+setInterval(() => { if (P && dirty && D.layer) savePass(); }, 20000);
+window.Lathe = {
+  available: ANDROID,
+  open: openAt,
+  backups: openBackupsOnly,
+  onPop,
+  back() { if (!layers.length) return false; closeLayer(layers[layers.length - 1]); return true; },
+  get busy() { return !!D.layer; }
+};
+
+})();
 </script>
 </body>
 </html>
